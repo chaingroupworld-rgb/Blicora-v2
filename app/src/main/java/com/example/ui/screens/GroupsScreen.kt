@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,9 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
@@ -82,9 +85,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.data.model.CampusGroup
+import com.example.data.model.RipplePost
 import com.example.data.repository.PolytechnicDirectory
 import com.example.ui.components.CreatePostFullScreenDialog
 import com.example.ui.components.EmptyStateCard
+import com.example.ui.components.ZoomableUrlImageDialog
 import com.example.ui.theme.AccentAura
 import com.example.ui.theme.AccentBlip
 import com.example.ui.theme.AccentRipple
@@ -104,7 +109,7 @@ fun GroupsScreen(
         showCreateGroupPage -> {
             CreateOwnGroupPage(
                 onBack = { showCreateGroupPage = false },
-                onCreateGroup = { name, desc, dept, logoUri, logoColor, bannerUri, bStart, bEnd ->
+                onCreateGroup = { name, desc, dept, logoUri, logoColor, bannerUri, bStart, bEnd, isPrivate ->
                     val created = viewModel.createCampusGroup(
                         name = name,
                         description = desc,
@@ -113,7 +118,8 @@ fun GroupsScreen(
                         logoColorHex = logoColor,
                         bannerUri = bannerUri,
                         bannerStartHex = bStart,
-                        bannerEndHex = bEnd
+                        bannerEndHex = bEnd,
+                        isPrivate = isPrivate
                     )
                     showCreateGroupPage = false
                     viewModel.openGroup(created)
@@ -164,7 +170,7 @@ private fun GroupsHubPage(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("groups_hub_screen")
     ) {
-        // Top Header with Back Button
+        // 35% Smaller Top Header with Back Button
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -173,19 +179,21 @@ private fun GroupsHubPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(34.dp)
                         .testTag("groups_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back to Menu",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -195,14 +203,14 @@ private fun GroupsHubPage(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 18.sp
+                            fontSize = 14.sp
                         )
                     )
                     Text(
                         text = "ডিপার্টমেন্ট ও ক্যাম্পাস কমিউনিটি গ্রুপ",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 11.5.sp
+                            fontSize = 9.5.sp
                         )
                     )
                 }
@@ -348,16 +356,47 @@ private fun GroupsHubPage(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = group.name,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = palette.textMain,
-                                            fontSize = 14.5.sp
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = group.name,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                color = palette.textMain,
+                                                fontSize = 14.5.sp
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = if (group.isPrivate) AccentAura.copy(alpha = 0.14f) else AccentBlip.copy(alpha = 0.14f)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (group.isPrivate) Icons.Default.Lock else Icons.Default.Public,
+                                                    contentDescription = null,
+                                                    tint = if (group.isPrivate) AccentAura else AccentBlip,
+                                                    modifier = Modifier.size(10.dp)
+                                                )
+                                                Text(
+                                                    text = if (group.isPrivate) "প্রাইভেট" else "পাবলিক",
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        color = if (group.isPrivate) AccentAura else AccentBlip,
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontSize = 9.5.sp
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "${group.categoryDepartment} • ${group.memberCount} জন সদস্য",
@@ -394,7 +433,8 @@ private fun CreateOwnGroupPage(
         logoColorHex: Long,
         bannerUri: String,
         bannerStartHex: Long,
-        bannerEndHex: Long
+        bannerEndHex: Long,
+        isPrivate: Boolean
     ) -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -407,6 +447,7 @@ private fun CreateOwnGroupPage(
     var bannerUri by remember { mutableStateOf("") }
     var groupDescription by remember { mutableStateOf("") }
     var selectedDepartment by remember { mutableStateOf("") }
+    var isPrivate by remember { mutableStateOf(false) }
     var showDepartmentPopup by remember { mutableStateOf(false) }
 
     val logoColorOptions = remember {
@@ -469,7 +510,7 @@ private fun CreateOwnGroupPage(
             .imePadding()
             .testTag("create_group_page")
     ) {
-        // Header
+        // 35% Smaller Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -478,17 +519,19 @@ private fun CreateOwnGroupPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -497,7 +540,7 @@ private fun CreateOwnGroupPage(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 17.5.sp
+                        fontSize = 14.sp
                     )
                 )
             }
@@ -510,20 +553,33 @@ private fun CreateOwnGroupPage(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 1. গ্রুপের নাম (Group Name)
+            // 1. গ্রুপের নাম (Max 30 characters)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "গ্রুপের নাম",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = palette.textMain
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "গ্রুপের নাম (সর্বোচ্চ ৩০ অক্ষর)",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textMain
+                        )
                     )
-                )
+                    Text(
+                        text = "${groupName.length}/30",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = if (groupName.length >= 30) AccentRipple else palette.textMuted,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    )
+                }
                 OutlinedTextField(
                     value = groupName,
-                    onValueChange = { groupName = it },
+                    onValueChange = { groupName = it.take(30) },
                     placeholder = {
-                        Text("যেমন: CMT ৬ষ্ঠ পর্ব প্রজেক্ট গ্রুপ", color = palette.textMuted, fontSize = 13.5.sp)
+                        Text("যেমন: CMT ৬ষ্ঠ পর্ব প্রজেক্ট", color = palette.textMuted, fontSize = 13.5.sp)
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -829,6 +885,71 @@ private fun CreateOwnGroupPage(
                 }
             }
 
+            // 6. গ্রুপের ধরন: পাবলিক / প্রাইভেট
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "গ্রুপ প্রাইভেসি নির্বাচন করুন",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = palette.textMain
+                    )
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    listOf(
+                        false to ("পাবলিক" to "সবাই দেখতে ও জয়েন করতে পারবে"),
+                        true to ("প্রাইভেট" to "শুধু অনুমোদিত সদস্যরা দেখতে পারবে")
+                    ).forEach { (privateFlag, labelPair) ->
+                        val selected = isPrivate == privateFlag
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) palette.accent.copy(alpha = 0.12f) else palette.surface,
+                            border = BorderStroke(
+                                if (selected) 1.5.dp else 1.dp,
+                                if (selected) palette.accent else palette.border
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { isPrivate = privateFlag }
+                                .testTag(if (privateFlag) "group_privacy_private" else "group_privacy_public")
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (privateFlag) Icons.Default.Lock else Icons.Default.Public,
+                                        contentDescription = labelPair.first,
+                                        tint = if (selected) palette.accent else palette.textMuted,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = labelPair.first,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (selected) palette.accent else palette.textMain,
+                                            fontSize = 13.5.sp
+                                        )
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = labelPair.second,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = palette.textMuted,
+                                        fontSize = 10.sp
+                                    ),
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(6.dp))
 
             Button(
@@ -842,7 +963,8 @@ private fun CreateOwnGroupPage(
                         logoColorOptions[selectedLogoColorIdx],
                         bannerUri,
                         activeGrad.first,
-                        activeGrad.second
+                        activeGrad.second,
+                        isPrivate
                     )
                 },
                 enabled = canCreate,
@@ -966,8 +1088,11 @@ private fun GroupDetailPage(
     val context = LocalContext.current
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
     val ripplePosts by viewModel.ripplePosts.collectAsStateWithLifecycle()
+    val blipContacts by viewModel.blipContacts.collectAsStateWithLifecycle()
     val activeDetailPost by viewModel.activeDetailPost.collectAsStateWithLifecycle()
     var showGroupCreatePostDialog by remember { mutableStateOf(false) }
+    var shareTargetPost by remember { mutableStateOf<RipplePost?>(null) }
+    var zoomPost by remember { mutableStateOf<RipplePost?>(null) }
 
     val groupPosts = remember(ripplePosts, group.id) {
         ripplePosts.filter { it.groupId == group.id }
@@ -989,7 +1114,7 @@ private fun GroupDetailPage(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("group_detail_screen")
     ) {
-        // Top Header with Back Button
+        // 35% Smaller Top Header with Back Button
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -998,19 +1123,21 @@ private fun GroupDetailPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(34.dp)
                         .testTag("group_detail_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -1019,12 +1146,37 @@ private fun GroupDetailPage(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 17.sp
+                        fontSize = 14.sp
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (group.isPrivate) AccentAura.copy(alpha = 0.14f) else AccentBlip.copy(alpha = 0.14f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (group.isPrivate) Icons.Default.Lock else Icons.Default.Public,
+                            contentDescription = null,
+                            tint = if (group.isPrivate) AccentAura else AccentBlip,
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Text(
+                            text = if (group.isPrivate) "প্রাইভেট" else "পাবলিক",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = if (group.isPrivate) AccentAura else AccentBlip,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.5.sp
+                            )
+                        )
+                    }
+                }
             }
         }
 
@@ -1033,33 +1185,36 @@ private fun GroupDetailPage(
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // 16:9 Banner directly under Top Bar
+            // 16:9 Banner directly under Top Bar using BoxWithConstraints
             item(key = "group_banner") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(group.bannerStartHex), Color(group.bannerEndHex))
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val bannerHeight = maxWidth * (9f / 16f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(bannerHeight)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(group.bannerStartHex), Color(group.bannerEndHex))
+                                )
                             )
-                        )
-                ) {
-                    if (group.bannerUri.isNotBlank()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(group.bannerUri)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = "${group.name} Banner",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    ) {
+                        if (group.bannerUri.isNotBlank()) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(group.bannerUri)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = "${group.name} Banner",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }
 
-            // Below Banner: Logo on Left + Group Name beside it + "Create Post" right below
+            // Below Banner: 60% Smaller Logo on Left + Group Name beside it + "Create Post" right below
             item(key = "group_identity_and_create_post") {
                 Surface(
                     color = palette.surface,
@@ -1070,30 +1225,52 @@ private fun GroupDetailPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            GroupLogoBox(group = group, sizeDp = 58)
-                            Spacer(modifier = Modifier.width(12.dp))
+                            GroupLogoBox(group = group, sizeDp = 24)
+                            Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = group.name,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = palette.textMain,
-                                        fontSize = 17.sp
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = group.name,
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = palette.textMain,
+                                            fontSize = 15.5.sp
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
-                                )
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = if (group.isPrivate) AccentAura.copy(alpha = 0.14f) else AccentBlip.copy(alpha = 0.14f)
+                                    ) {
+                                        Text(
+                                            text = if (group.isPrivate) "প্রাইভেট গ্রুপ" else "পাবলিক গ্রুপ",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = if (group.isPrivate) AccentAura else AccentBlip,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 9.5.sp
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = "${group.categoryDepartment} • ${group.memberCount} জন সদস্য",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = palette.accent,
                                         fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp
+                                        fontSize = 11.5.sp
                                     )
                                 )
                                 if (group.description.isNotBlank()) {
@@ -1126,7 +1303,7 @@ private fun GroupDetailPage(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AsyncImage(
@@ -1137,7 +1314,7 @@ private fun GroupDetailPage(
                                     contentDescription = authorName,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(32.dp)
                                         .clip(CircleShape)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -1164,14 +1341,14 @@ private fun GroupDetailPage(
                                     imageVector = Icons.Default.PhotoLibrary,
                                     contentDescription = null,
                                     tint = AccentBlip,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                     imageVector = Icons.Default.Videocam,
                                     contentDescription = null,
                                     tint = AccentAura,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(19.dp)
                                 )
                             }
                         }
@@ -1200,6 +1377,8 @@ private fun GroupDetailPage(
                                 Toast.makeText(context, "স্টাডি নোটবুকে সেভ হয়েছে!", Toast.LENGTH_SHORT).show()
                             },
                             onCommentClick = { viewModel.openPostDetail(post) },
+                            onShareClick = { shareTargetPost = post },
+                            onImageClick = { zoomPost = post },
                             onCardClick = { viewModel.openPostDetail(post) }
                         )
                     }
@@ -1238,6 +1417,7 @@ private fun GroupDetailPage(
             onLikePost = { viewModel.toggleLikeRipple(activeDetailPost!!.id) },
             onDislikePost = { viewModel.toggleDislikeRipple(activeDetailPost!!.id) },
             onBookmarkPost = { viewModel.toggleBookmarkRipple(activeDetailPost!!.id) },
+            onImageClick = { zoomPost = activeDetailPost },
             onLikeComment = { commentId -> viewModel.toggleCommentLike(activeDetailPost!!.id, commentId) },
             onAddComment = { commentText ->
                 viewModel.addCommentToRipple(
@@ -1249,6 +1429,27 @@ private fun GroupDetailPage(
             }
         )
     }
+
+    shareTargetPost?.let { postToShare ->
+        ShareToChatDialog(
+            post = postToShare,
+            contacts = blipContacts,
+            onDismiss = { shareTargetPost = null },
+            onSendToChats = { selectedIds, comment ->
+                viewModel.sharePostToChats(postToShare, selectedIds, comment)
+                Toast.makeText(context, "${selectedIds.size} জনের চ্যাটে শেয়ার করা হয়েছে!", Toast.LENGTH_SHORT).show()
+                shareTargetPost = null
+            }
+        )
+    }
+
+    zoomPost?.let { target ->
+        ZoomableUrlImageDialog(
+            imageModel = target.imgUrl,
+            title = target.author.substringBefore("•").trim(),
+            onDismiss = { zoomPost = null }
+        )
+    }
 }
 
 @Composable
@@ -1257,11 +1458,12 @@ private fun GroupLogoBox(
     sizeDp: Int
 ) {
     val context = LocalContext.current
+    val cornerDp = if (sizeDp <= 28) 7.dp else 14.dp
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(sizeDp.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(cornerDp))
             .background(Color(group.logoColorHex))
     ) {
         if (group.logoUri.isNotBlank()) {
@@ -1279,7 +1481,8 @@ private fun GroupLogoBox(
                 text = group.name.trim().take(2).ifBlank { "GP" }.uppercase(),
                 style = MaterialTheme.typography.titleMedium.copy(
                     color = Color.White,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (sizeDp <= 28) 9.sp else 15.sp
                 )
             )
         }

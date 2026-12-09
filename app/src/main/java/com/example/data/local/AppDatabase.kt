@@ -12,7 +12,7 @@ import com.example.data.model.UserProfile
 
 @Database(
     entities = [RoutineItem::class, DailyRoutineTask::class, StudyNote::class, SemesterRecord::class, UserProfile::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

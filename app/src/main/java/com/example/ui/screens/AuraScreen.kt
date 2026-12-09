@@ -116,7 +116,7 @@ fun AuraScreen(
             .windowInsetsPadding(WindowInsets.statusBars)
             .imePadding()
     ) {
-        // Dedicated Multi-Model Aura Header Bar
+        // 35% Smaller Multi-Model Aura Header Bar
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -126,26 +126,27 @@ fun AuraScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = { viewModel.selectTab("ripple") },
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(34.dp)
                             .testTag("aura_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back to Feed",
-                            tint = palette.textMain
+                            tint = palette.textMain,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(28.dp)
                             .background(
                                 Brush.linearGradient(listOf(AccentRipple, AccentAura)),
                                 CircleShape
@@ -155,11 +156,11 @@ fun AuraScreen(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = "Aura AI",
                             tint = Color.White,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,12 +169,12 @@ fun AuraScreen(
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = palette.textMain,
-                                    fontSize = 15.5.sp
+                                    fontSize = 13.5.sp
                                 )
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 color = AccentBlip.copy(alpha = 0.14f)
                             ) {
                                 Text(
@@ -181,9 +182,9 @@ fun AuraScreen(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = AccentBlip,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp
+                                        fontSize = 9.sp
                                     ),
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                 )
                             }
                         }
@@ -191,8 +192,9 @@ fun AuraScreen(
                             text = "একটি প্রশ্নে Google-এর সকল ফ্রি মডেলের আলাদা উত্তর",
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = palette.textMuted,
-                                fontSize = 11.sp
-                            )
+                                fontSize = 9.5.sp
+                            ),
+                            maxLines = 1
                         )
                     }
 
@@ -200,13 +202,14 @@ fun AuraScreen(
                         onClick = { viewModel.resetAuraChat() },
                         enabled = !isGenerating,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(34.dp)
                             .testTag("aura_reset_chat_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "New Chat",
-                            tint = if (isGenerating) palette.textMuted.copy(alpha = 0.4f) else palette.textMain
+                            tint = if (isGenerating) palette.textMuted.copy(alpha = 0.4f) else palette.textMain,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -215,25 +218,25 @@ fun AuraScreen(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(bottom = 5.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(models, key = { it.modelId }) { spec ->
                         val modelColor = Color(spec.accentHex)
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             color = modelColor.copy(alpha = 0.10f),
                             border = BorderStroke(1.dp, modelColor.copy(alpha = 0.28f))
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(7.dp)
+                                        .size(6.dp)
                                         .clip(CircleShape)
                                         .background(modelColor)
                                 )
@@ -242,7 +245,7 @@ fun AuraScreen(
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         color = modelColor,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 10.5.sp
+                                        fontSize = 9.5.sp
                                     )
                                 )
                             }

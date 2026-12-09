@@ -11,14 +11,20 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StudyNoteDao {
-    @Query("SELECT * FROM study_notes ORDER BY timestamp DESC")
+    @Query("SELECT * FROM study_notes ORDER BY isPinned DESC, timestamp DESC")
     fun getAllNotes(): Flow<List<StudyNote>>
 
-    @Query("SELECT * FROM study_notes WHERE category = :category ORDER BY timestamp DESC")
-    fun getNotesByCategory(category: String): Flow<List<StudyNote>>
+    @Query("SELECT * FROM study_notes ORDER BY isPinned DESC, timestamp DESC")
+    suspend fun getAllNotesSnapshot(): List<StudyNote>
+
+    @Query("SELECT * FROM study_notes WHERE subjectName = :subjectName ORDER BY isPinned DESC, timestamp DESC")
+    fun getNotesBySubject(subjectName: String): Flow<List<StudyNote>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNote(note: StudyNote): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(notes: List<StudyNote>)
 
     @Update
     suspend fun updateNote(note: StudyNote)

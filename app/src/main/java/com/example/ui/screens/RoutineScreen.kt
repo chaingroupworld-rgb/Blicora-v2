@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
@@ -42,7 +49,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,10 +62,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.RoutineItem
 import com.example.ui.components.EmptyStateCard
@@ -79,9 +90,37 @@ fun RoutineScreen(
     }
 
     val palette = LocalBlicoraPalette.current
+    val context = LocalContext.current
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
     val selectedDay by viewModel.selectedDay.collectAsStateWithLifecycle()
     val routinesForDay by viewModel.currentDayRoutines.collectAsStateWithLifecycle()
+
+    var hasNotifPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        )
+    }
+
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotifPermission = granted
+        if (granted) {
+            viewModel.syncRoutineNotifications(context)
+            Toast.makeText(context, "ক্লাস শুরুর ৩০ মিনিট আগের এলার্ট চালু হয়েছে!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(routinesForDay) {
+        viewModel.syncRoutineNotifications(context)
+    }
 
     val instituteName = activeUser?.polytechnicName?.ifBlank { "বাংলাদেশ পলিটেকনিক ইনস্টিটিউট" }
         ?: "বাংলাদেশ পলিটেকনিক ইনস্টিটিউট"
@@ -107,7 +146,7 @@ fun RoutineScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("class_routine_screen")
     ) {
-        // Top Header with Back Button returning to Three-Line Menu
+        // 35% Smaller Top Header with Back Button returning to Three-Line Menu
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -116,25 +155,27 @@ fun RoutineScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onBack != null) {
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(34.dp)
                             .testTag("class_routine_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back to Menu",
-                            tint = palette.textMain
+                            tint = palette.textMain,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(4.dp))
                 } else {
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
@@ -143,17 +184,39 @@ fun RoutineScreen(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 18.sp
+                            fontSize = 14.sp
                         )
                     )
                     Text(
                         text = "$departmentName • ${semester}ম পর্ব",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.accent,
-                            fontSize = 11.5.sp
+                            fontSize = 9.5.sp
                         ),
                         maxLines = 1
                     )
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
+                    TextButton(
+                        onClick = { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.testTag("class_routine_notif_perm_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NotificationsActive,
+                            contentDescription = "Enable Notification",
+                            tint = AccentBlip,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "৩০মি. এলার্ট",
+                            color = AccentBlip,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        )
+                    }
                 }
             }
         }

@@ -65,7 +65,7 @@ fun ToolsScreen(
             .verticalScroll(rememberScrollState())
             .testTag("tools_full_screen")
     ) {
-        // Full-Screen Header
+        // 35% Smaller Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -74,19 +74,21 @@ fun ToolsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(34.dp)
                         .testTag("tools_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -96,14 +98,14 @@ fun ToolsScreen(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 18.sp
+                            fontSize = 14.sp
                         )
                     )
                     Text(
                         text = "প্রয়োজনীয় স্মার্ট ও একাডেমিক টুলস",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 11.sp
+                            fontSize = 9.5.sp
                         )
                     )
                 }

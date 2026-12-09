@@ -231,7 +231,7 @@ fun ConverterScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("converter_screen")
     ) {
-        // Header
+        // 35% Smaller Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -240,19 +240,21 @@ fun ConverterScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(34.dp)
                         .testTag("converter_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -262,14 +264,14 @@ fun ConverterScreen(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 18.sp
+                            fontSize = 14.sp
                         )
                     )
                     Text(
                         text = "ফটো, অডিও এবং ভিডিও ফরম্যাট, সাইজ ও FPS কনভার্টার",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 11.sp
+                            fontSize = 9.5.sp
                         )
                     )
                 }

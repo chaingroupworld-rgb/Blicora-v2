@@ -151,6 +151,17 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
         viewModel.calculateCumulativeCgpa()
     }
 
+    val allDailyTasks by viewModel.allDailyTasks.collectAsStateWithLifecycle()
+    val allRoutines by viewModel.allRoutines.collectAsStateWithLifecycle()
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        viewModel.restoreNotesFromVaultIfNeeded(context)
+    }
+
+    androidx.compose.runtime.LaunchedEffect(allDailyTasks, allRoutines) {
+        viewModel.syncRoutineNotifications(context)
+    }
+
     // Global back handling returning cleanly through full-screen stack
     BackHandler(
         enabled = activeAcademicScreen != null ||
@@ -179,6 +190,7 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .background(palette.background)
+                .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(WindowInsets.navigationBars)
         ) {
             when (activeAcademicScreen) {
@@ -269,13 +281,16 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
                 .windowInsetsPadding(WindowInsets.statusBars)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                BlicoraTopBar(
-                    onLogoClick = { viewModel.selectTab("ripple") },
-                    onNotificationsClick = { viewModel.openNotifications() },
-                    onAccountsClick = { viewModel.openProfileScreen() },
-                    onMenuClick = { viewModel.openMenuScreen() },
-                    unreadNotificationCount = unreadNotificationCount
-                )
+                val hideMainHeaderForPersonalChat = currentTab == "blip" && activeChatContact != null
+                if (!hideMainHeaderForPersonalChat) {
+                    BlicoraTopBar(
+                        onLogoClick = { viewModel.selectTab("ripple") },
+                        onNotificationsClick = { viewModel.openNotifications() },
+                        onAccountsClick = { viewModel.openProfileScreen() },
+                        onMenuClick = { viewModel.openMenuScreen() },
+                        unreadNotificationCount = unreadNotificationCount
+                    )
+                }
 
                 Box(
                     modifier = Modifier

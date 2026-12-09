@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
 
 @Composable
 fun ZoomableRoutineImageDialog(
@@ -58,6 +60,48 @@ fun ZoomableRoutineImageDialog(
     title: String,
     subtitle: String,
     onDismiss: () -> Unit
+) {
+    ZoomableImageContainer(
+        title = title,
+        subtitle = subtitle,
+        onDismiss = onDismiss
+    ) { modifier ->
+        Image(
+            bitmap = imageBitmap,
+            contentDescription = title,
+            contentScale = ContentScale.Fit,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+fun ZoomableUrlImageDialog(
+    imageModel: Any,
+    title: String,
+    subtitle: String = "দুই আঙুলে বা ডাবল-ট্যাপে Zoom করুন",
+    onDismiss: () -> Unit
+) {
+    ZoomableImageContainer(
+        title = title,
+        subtitle = subtitle,
+        onDismiss = onDismiss
+    ) { modifier ->
+        AsyncImage(
+            model = imageModel,
+            contentDescription = title,
+            contentScale = ContentScale.Fit,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+private fun ZoomableImageContainer(
+    title: String,
+    subtitle: String,
+    onDismiss: () -> Unit,
+    imageContent: @Composable (Modifier) -> Unit
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -77,7 +121,6 @@ fun ZoomableRoutineImageDialog(
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .testTag("zoomable_routine_viewer")
         ) {
-            // Pinch-to-zoom, pan & double-tap zoom canvas
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -109,13 +152,10 @@ fun ZoomableRoutineImageDialog(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Image(
-                    bitmap = imageBitmap,
-                    contentDescription = title,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
+                imageContent(
+                    Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 72.dp)
+                        .padding(horizontal = 8.dp, vertical = 54.dp)
                         .graphicsLayer {
                             scaleX = scale
                             scaleY = scale
@@ -125,7 +165,7 @@ fun ZoomableRoutineImageDialog(
                 )
             }
 
-            // Top Bar
+            // Compact Top Bar (35% smaller)
             Surface(
                 color = Color(0xCC0F172A),
                 modifier = Modifier
@@ -135,19 +175,21 @@ fun ZoomableRoutineImageDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                        .height(42.dp)
+                        .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(34.dp)
                             .testTag("zoom_viewer_back")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Close zoom viewer",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
@@ -156,29 +198,32 @@ fun ZoomableRoutineImageDialog(
                             text = title,
                             style = MaterialTheme.typography.titleSmall.copy(
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.5.sp
                             ),
                             maxLines = 1
                         )
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color(0xFF94A3B8)
+                                color = Color(0xFF94A3B8),
+                                fontSize = 9.5.sp
                             ),
                             maxLines = 1
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = Color.White.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = "${(scale * 100).toInt()}%",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = Color.White,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
                             ),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
                 }
@@ -186,12 +231,12 @@ fun ZoomableRoutineImageDialog(
 
             // Bottom Zoom Controls
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(24.dp),
                 color = Color(0xDD1E293B),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 20.dp)
+                    .padding(bottom = 18.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -207,29 +252,31 @@ fun ZoomableRoutineImageDialog(
                                 offsetY = 0f
                             }
                         },
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Remove,
                             contentDescription = "Zoom out",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     Text(
                         text = "দুই আঙুলে বা ট্যাপে Zoom",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = Color(0xFFCBD5E1),
-                            fontSize = 11.sp
+                            fontSize = 10.5.sp
                         )
                     )
                     IconButton(
                         onClick = { scale = (scale + 0.5f).coerceAtMost(4.5f) },
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Zoom in",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     Surface(
@@ -242,13 +289,13 @@ fun ZoomableRoutineImageDialog(
                                 offsetX = 0f
                                 offsetY = 0f
                             },
-                            modifier = Modifier.size(38.dp)
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Reset zoom",
                                 tint = Color.White,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }

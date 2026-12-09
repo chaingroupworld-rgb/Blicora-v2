@@ -20,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -246,7 +247,7 @@ fun CreatePostFullScreenDialog(
                 .testTag("create_post_fullscreen_dialog")
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Full-screen Top Bar with Discard (Left) & Post/Publish (Right)
+                // 35% Smaller Full-screen Top Bar with Discard (Left) & Post/Publish (Right)
                 Surface(
                     color = palette.surface,
                     border = BorderStroke(1.dp, palette.border),
@@ -255,26 +256,29 @@ fun CreatePostFullScreenDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                            .height(42.dp)
+                            .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         TextButton(
                             onClick = { showDiscardConfirm = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             modifier = Modifier.testTag("post_discard_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Discard",
                                 tint = AccentClash,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
                             Text(
                                 text = "ডিসকার্ড",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     color = AccentClash,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
                                 )
                             )
                         }
@@ -284,7 +288,7 @@ fun CreatePostFullScreenDialog(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textMain,
-                                fontSize = 16.sp
+                                fontSize = 13.5.sp
                             )
                         )
 
@@ -304,16 +308,22 @@ fun CreatePostFullScreenDialog(
                                 }
                             },
                             enabled = canPublish,
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = palette.accent,
                                 contentColor = palette.onAccent
                             ),
-                            modifier = Modifier.testTag("publish_post_btn")
+                            modifier = Modifier
+                                .height(32.dp)
+                                .testTag("publish_post_btn")
                         ) {
                             Text(
                                 text = "পাবলিশ",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
                             )
                         }
                     }

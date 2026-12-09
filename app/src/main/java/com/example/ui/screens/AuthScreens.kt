@@ -627,7 +627,7 @@ fun SignupStep1Screen(
                                 fontWeight = FontWeight.Bold,
                                 color = if (selectedPolytechnic != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
                             ),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -983,7 +983,7 @@ fun SignupStep1Screen(
                                             text = inst.nameBn,
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                             color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(

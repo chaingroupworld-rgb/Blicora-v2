@@ -23,7 +23,7 @@ class PolyRepository(private val database: AppDatabase) {
     val activeUser: Flow<UserProfile?> = userProfileDao.getActiveUser()
 
     fun getRoutineForDay(day: String): Flow<List<RoutineItem>> = routineDao.getRoutineForDay(day)
-    fun getNotesByCategory(category: String): Flow<List<StudyNote>> = studyNoteDao.getNotesByCategory(category)
+    fun getNotesBySubject(subjectName: String): Flow<List<StudyNote>> = studyNoteDao.getNotesBySubject(subjectName)
 
     suspend fun insertRoutine(item: RoutineItem): Long = routineDao.insertRoutine(item)
     suspend fun deleteRoutineById(id: Long) = routineDao.deleteById(id)
@@ -32,7 +32,9 @@ class PolyRepository(private val database: AppDatabase) {
     suspend fun updateDailyTask(task: DailyRoutineTask) = dailyRoutineDao.updateDailyTask(task)
     suspend fun deleteDailyTaskById(id: Long) = dailyRoutineDao.deleteDailyTaskById(id)
 
+    suspend fun getAllNotesSnapshot(): List<StudyNote> = studyNoteDao.getAllNotesSnapshot()
     suspend fun insertNote(note: StudyNote): Long = studyNoteDao.insertNote(note)
+    suspend fun insertAllNotes(notes: List<StudyNote>) = studyNoteDao.insertAll(notes)
     suspend fun updateNote(note: StudyNote) = studyNoteDao.updateNote(note)
     suspend fun upsertNote(note: StudyNote): Long {
         return if (note.id == 0L) {
@@ -161,30 +163,33 @@ class PolyRepository(private val database: AppDatabase) {
                 StudyNote(
                     title = "C++ ক্লাসের ইনহেরিট্যান্স ও পলিমরফিজম",
                     content = "বেস ক্লাস ও ডিরাইভড ক্লাসের কনসেপ্ট। ভার্চুয়াল ফাংশন এবং অ্যাবস্ট্রাক্ট ক্লাসের ব্যবহার। ল্যাব টেস্টে প্রোগ্রাম আসবে।",
-                    category = "থিওরি নোট",
+                    category = "",
                     subjectCode = "66621",
-                    isImportant = true
+                    subjectName = "C++ প্রোগ্রামিং",
+                    isPinned = true,
+                    isFavorite = true
                 ),
                 StudyNote(
                     title = "ফিজিক্স-২ ল্যাব রিপোর্ট সাবমিশন",
                     content = "ল্যাব ম্যানুয়ালের ৩ ও ৪ নম্বর এক্সপেরিমেন্টের গ্রাফ পেপারে ক্যালকুলেশন সম্পন্ন করে আগামী রবিবারে জমা দিতে হবে।",
-                    category = "ল্যাব রিপোর্ট",
+                    category = "",
                     subjectCode = "65922",
-                    isImportant = true
+                    subjectName = "ফিজিক্স-২",
+                    isFavorite = true
                 ),
                 StudyNote(
                     title = "ম্যাথমেটিক্স-২ ডেরিভেটিভ ফর্মুলা শিট",
                     content = "d/dx(sin x) = cos x, d/dx(tan x) = sec^2 x, চেইন রুল ও প্রোডাক্ট রুলের সংক্ষিপ্ত নিয়মাবলীর তালিকা প্রস্তুত।",
-                    category = "পরীক্ষার প্রস্তুতি",
+                    category = "",
                     subjectCode = "65921",
-                    isImportant = false
+                    subjectName = "ম্যাথমেটিক্স-২"
                 ),
                 StudyNote(
                     title = "ইংলিশ টেকনিক্যাল রিপোর্ট অ্যাসাইনমেন্ট",
                     content = "পলিটেকনিকের ল্যাব সেফটি এবং ওয়ার্কশপ রুলসের উপর ৫০০ শব্দের একটি ফরমাল রিপোর্ট তৈরি করতে হবে।",
-                    category = "অ্যাসাইনমেন্ট",
+                    category = "",
                     subjectCode = "65722",
-                    isImportant = false
+                    subjectName = "ইংলিশ"
                 )
             )
             sampleNotes.forEach { studyNoteDao.insertNote(it) }

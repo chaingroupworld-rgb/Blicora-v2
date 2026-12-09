@@ -1,9 +1,13 @@
 package com.example.ui.viewmodel
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.util.NoteVaultManager
+import com.example.util.RoutineNotificationScheduler
+import kotlinx.coroutines.Dispatchers
 import com.example.data.model.AppNotificationItem
 import com.example.data.model.AuraAiModelSpec
 import com.example.data.model.AuraMessage
@@ -269,8 +273,9 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
             StudyNote(
                 title = "Aura AI: $firstLine",
                 content = cleaned,
-                category = "থিওরি নোট",
+                category = "",
                 subjectCode = "Aura AI",
+                subjectName = "Aura AI",
                 isImportant = true
             )
         )
@@ -527,8 +532,9 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
             StudyNote(
                 title = "${post.author.substringBefore("•").trim()} — ক্যাম্পাস পোস্ট",
                 content = post.fullText,
-                category = "থিওরি নোট",
+                category = "",
                 subjectCode = post.category,
+                subjectName = post.category,
                 isImportant = true
             )
         )
@@ -559,10 +565,12 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         logoColorHex: Long,
         bannerUri: String,
         bannerStartHex: Long,
-        bannerEndHex: Long
+        bannerEndHex: Long,
+        isPrivate: Boolean = false
     ): CampusGroup {
+        val safeName = name.trim().take(30)
         val newGroup = CampusGroup(
-            name = name.trim(),
+            name = safeName,
             description = description.trim(),
             categoryDepartment = categoryDepartment,
             logoUri = logoUri,
@@ -572,10 +580,70 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
             bannerEndHex = bannerEndHex,
             memberCount = 1,
             isJoined = true,
-            isCreatedByUser = true
+            isCreatedByUser = true,
+            isPrivate = isPrivate
         )
         campusGroups.value = listOf(newGroup) + campusGroups.value
         return newGroup
+    }
+
+    fun sharePostToChats(post: RipplePost, contactIds: List<Int>, comment: String) {
+        if (contactIds.isEmpty()) return
+        val cleanComment = comment.trim()
+        val now = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
+        val authorClean = post.author.substringBefore("•").trim()
+        val previewLine = buildString {
+            if (cleanComment.isNotBlank()) {
+                append(cleanComment)
+            } else if (post.hasVideo) {
+                append("শেয়ার করা ভিডিও ($authorClean)")
+            } else if (post.hasImage) {
+                append("শেয়ার করা পোস্ট ($authorClean)")
+            } else {
+                append("শেয়ার করা পোস্ট: ${post.fullText.take(40)}")
+            }
+        }
+
+        val updatedContacts = blipContacts.value.map { contact ->
+            if (contactIds.contains(contact.id)) {
+                val msg = ChatMessage(
+                    sender = "user",
+                    text = cleanComment,
+                    time = now,
+                    videoUri = if (post.hasVideo) post.videoUri else "",
+                    videoMeta = if (post.hasVideo) "শেয়ার করা ভিডিও" else "",
+                    aspectRatio = post.aspectRatio,
+                    imageUri = if (post.hasImage && !post.hasVideo) post.imgUrl else "",
+                    sharedPostAuthor = authorClean,
+                    sharedPostText = post.fullText
+                )
+                val updated = contact.copy(
+                    msg = previewLine,
+                    time = "এইমাত্র",
+                    history = contact.history + msg
+                )
+                if (activeChatContact.value?.id == contact.id) {
+                    activeChatContact.value = updated
+                }
+                updated
+            } else {
+                contact
+            }
+        }
+        blipContacts.value = updatedContacts
+
+        // Increment share count on post
+        ripplePosts.update { posts ->
+            posts.map { p ->
+                if (p.id == post.id) {
+                    val inc = p.copy(shares = p.shares + contactIds.size)
+                    if (activeDetailPost.value?.id == post.id) {
+                        activeDetailPost.value = inc
+                    }
+                    inc
+                } else p
+            }
+        }
     }
 
     fun publishNewRipple(
@@ -849,6 +917,124 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
+    fun sendBlipAttachmentMessage(
+        contactId: Int,
+        imageUri: String = "",
+        fileUri: String = "",
+        fileName: String = "",
+        fileMime: String = "",
+        fileSizeText: String = "",
+        aspectRatio: Float = 4f / 3f,
+        caption: String = ""
+    ) {
+        if (imageUri.isBlank() && fileUri.isBlank()) return
+        val contacts = blipContacts.value.toMutableList()
+        val index = contacts.indexOfFirst { it.id == contactId }
+        if (index == -1) return
+
+        val contact = contacts[index]
+        val currentTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
+        val preview = when {
+            caption.isNotBlank() -> caption.trim()
+            imageUri.isNotBlank() -> "🖼️ ছবি পাঠিয়েছেন"
+            else -> "📎 $fileName"
+        }
+
+        val userMsg = ChatMessage(
+            sender = "user",
+            text = caption.trim(),
+            time = currentTime,
+            imageUri = imageUri,
+            aspectRatio = aspectRatio,
+            fileUri = fileUri,
+            fileName = fileName,
+            fileMime = fileMime,
+            fileSizeText = fileSizeText
+        )
+        val updatedContact = contact.copy(
+            msg = preview,
+            time = "এইমাত্র",
+            history = contact.history + userMsg
+        )
+        contacts[index] = updatedContact
+        blipContacts.value = contacts
+        activeChatContact.value = updatedContact
+
+        viewModelScope.launch {
+            isChatContactTyping.value = true
+            delay(850)
+            isChatContactTyping.value = false
+
+            val replyTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
+            val replyBody = if (imageUri.isNotBlank()) "ছবিটি পেয়েছি, ধন্যবাদ!" else "ফাইলটি (${fileName.ifBlank { "Attachment" }}) পেয়েছি!"
+            val botMsg = ChatMessage(sender = "bot", text = replyBody, time = replyTime)
+            val currentContacts = blipContacts.value.toMutableList()
+            val cIdx = currentContacts.indexOfFirst { it.id == contactId }
+            if (cIdx != -1) {
+                val c = currentContacts[cIdx]
+                val fresh = c.copy(msg = replyBody, time = "এইমাত্র", history = c.history + botMsg)
+                currentContacts[cIdx] = fresh
+                blipContacts.value = currentContacts
+                if (activeChatContact.value?.id == contactId) {
+                    activeChatContact.value = fresh
+                }
+            }
+        }
+    }
+
+    fun sendBlipVoiceMessage(
+        contactId: Int,
+        voiceUri: String,
+        durationSec: Int
+    ) {
+        if (voiceUri.isBlank()) return
+        val contacts = blipContacts.value.toMutableList()
+        val index = contacts.indexOfFirst { it.id == contactId }
+        if (index == -1) return
+
+        val contact = contacts[index]
+        val currentTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
+        val userMsg = ChatMessage(
+            sender = "user",
+            text = "",
+            time = currentTime,
+            voiceUri = voiceUri,
+            voiceDurationSec = durationSec.coerceAtLeast(1)
+        )
+        val updatedContact = contact.copy(
+            msg = "🎤 ভয়েস মেসেজ (${durationSec}s)",
+            time = "এইমাত্র",
+            history = contact.history + userMsg
+        )
+        contacts[index] = updatedContact
+        blipContacts.value = contacts
+        activeChatContact.value = updatedContact
+
+        viewModelScope.launch {
+            isChatContactTyping.value = true
+            delay(850)
+            isChatContactTyping.value = false
+
+            val replyTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
+            val botMsg = ChatMessage(
+                sender = "bot",
+                text = "ভয়েস মেসেজটি শুনেছি, একটু পর উত্তর দিচ্ছি!",
+                time = replyTime
+            )
+            val currentContacts = blipContacts.value.toMutableList()
+            val cIdx = currentContacts.indexOfFirst { it.id == contactId }
+            if (cIdx != -1) {
+                val c = currentContacts[cIdx]
+                val fresh = c.copy(msg = botMsg.text, time = "এইমাত্র", history = c.history + botMsg)
+                currentContacts[cIdx] = fresh
+                blipContacts.value = currentContacts
+                if (activeChatContact.value?.id == contactId) {
+                    activeChatContact.value = fresh
+                }
+            }
+        }
+    }
+
     fun retryLastAuraPrompt() {
         val prompt = lastAuraPrompt ?: return
         if (isAuraGenerating.value) return
@@ -1109,15 +1295,21 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         allNotes,
         _notesFilterCategory,
         _notesSearchQuery
-    ) { notes, category, query ->
+    ) { notes, filter, query ->
         notes.filter { note ->
-            val matchesCategory = category == "সকল" || note.category == category
+            val effectiveSubject = note.subjectName.ifBlank { note.subjectCode }
+            val matchesFilter = when (filter) {
+                "সকল" -> true
+                "Favorite" -> note.isFavorite
+                else -> effectiveSubject.equals(filter, ignoreCase = true)
+            }
             val matchesQuery = query.isBlank() ||
                 note.title.contains(query, ignoreCase = true) ||
                 note.content.contains(query, ignoreCase = true) ||
+                note.subjectName.contains(query, ignoreCase = true) ||
                 note.subjectCode.contains(query, ignoreCase = true)
-            matchesCategory && matchesQuery
-        }
+            matchesFilter && matchesQuery
+        }.sortedWith(compareByDescending<StudyNote> { it.isPinned }.thenByDescending { it.timestamp })
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -1130,8 +1322,12 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
-    suspend fun saveNoteFromEditor(note: StudyNote): Long {
-        return repository.upsertNote(note)
+    suspend fun saveNoteFromEditor(note: StudyNote, context: Context? = null): Long {
+        val id = repository.upsertNote(note)
+        if (context != null) {
+            syncNotesToVault(context)
+        }
+        return id
     }
 
     fun toggleNoteCompleted(note: StudyNote) {
@@ -1140,9 +1336,54 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
-    fun deleteNote(id: Long) {
+    fun toggleNotePinned(note: StudyNote, context: Context? = null) {
+        viewModelScope.launch {
+            repository.updateNote(note.copy(isPinned = !note.isPinned))
+            if (context != null) syncNotesToVault(context)
+        }
+    }
+
+    fun toggleNoteFavorite(note: StudyNote, context: Context? = null) {
+        viewModelScope.launch {
+            repository.updateNote(note.copy(isFavorite = !note.isFavorite))
+            if (context != null) syncNotesToVault(context)
+        }
+    }
+
+    fun deleteNote(id: Long, context: Context? = null) {
         viewModelScope.launch {
             repository.deleteNoteById(id)
+            if (context != null) syncNotesToVault(context)
+        }
+    }
+
+    fun syncNotesToVault(context: Context) {
+        val appCtx = context.applicationContext
+        viewModelScope.launch(Dispatchers.IO) {
+            val snapshot = repository.getAllNotesSnapshot()
+            NoteVaultManager.saveAllNotes(appCtx, snapshot)
+        }
+    }
+
+    fun restoreNotesFromVaultIfNeeded(context: Context) {
+        val appCtx = context.applicationContext
+        viewModelScope.launch(Dispatchers.IO) {
+            val currentDbNotes = repository.getAllNotesSnapshot()
+            val vaultNotes = NoteVaultManager.readNotes(appCtx)
+            if (currentDbNotes.isEmpty() && vaultNotes.isNotEmpty()) {
+                repository.insertAllNotes(vaultNotes)
+            } else if (currentDbNotes.isNotEmpty()) {
+                NoteVaultManager.saveAllNotes(appCtx, currentDbNotes)
+            }
+        }
+    }
+
+    fun syncRoutineNotifications(context: Context) {
+        val appCtx = context.applicationContext
+        val tasks = allDailyTasks.value
+        val routines = allRoutines.value
+        viewModelScope.launch(Dispatchers.Default) {
+            RoutineNotificationScheduler.scheduleAll(appCtx, tasks, routines)
         }
     }
 

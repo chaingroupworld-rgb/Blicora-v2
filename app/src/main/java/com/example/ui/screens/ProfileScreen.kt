@@ -99,7 +99,7 @@ fun ProfileScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("profile_screen")
     ) {
-        // Dedicated Profile Header: Left Back Icon, Center "Blicora", Right Edit
+        // 35% Smaller Dedicated Profile Header: Left Back Icon, Center "Blicora", Right Edit
         Surface(
             color = palette.surface,
             modifier = Modifier.fillMaxWidth()
@@ -108,20 +108,21 @@ fun ProfileScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .height(40.dp)
                         .padding(horizontal = 4.dp)
                 ) {
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .size(48.dp)
+                            .size(34.dp)
                             .testTag("profile_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = palette.textMain
+                            tint = palette.textMain,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 
@@ -130,7 +131,7 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 20.sp
+                            fontSize = 15.sp
                         ),
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -142,13 +143,14 @@ fun ProfileScreen(
                             onClick = { showEditDialog = true },
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .size(48.dp)
+                                .size(34.dp)
                                 .testTag("profile_edit_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Edit,
                                 contentDescription = "Edit Profile",
-                                tint = palette.accent
+                                tint = palette.accent,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }

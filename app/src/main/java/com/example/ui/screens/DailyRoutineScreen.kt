@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +42,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,6 +59,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.DailyRoutineTask
 import com.example.ui.components.EmptyStateCard
@@ -86,11 +96,38 @@ fun DailyRoutineScreen(
     BackHandler(onBack = onBack)
 
     val palette = LocalBlicoraPalette.current
+    val context = LocalContext.current
     val allTasks by viewModel.allDailyTasks.collectAsStateWithLifecycle()
     val sevenDays = viewModel.allSevenDays
 
     var showEditorDialog by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<DailyRoutineTask?>(null) }
+    var hasNotifPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        )
+    }
+
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotifPermission = granted
+        if (granted) {
+            viewModel.syncRoutineNotifications(context)
+            Toast.makeText(context, "রুটিন এলার্ট চালু হয়েছে!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(allTasks) {
+        viewModel.syncRoutineNotifications(context)
+    }
 
     val sortedTasks = remember(allTasks, sevenDays) {
         allTasks.sortedWith(
@@ -109,7 +146,7 @@ fun DailyRoutineScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("daily_routine_screen")
     ) {
-        // Top Header with Back Button returning to Three-Line Menu
+        // 35% Smaller Top Header with Back Button returning to Three-Line Menu
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -118,19 +155,21 @@ fun DailyRoutineScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(34.dp)
                         .testTag("daily_routine_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back to Menu",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -140,16 +179,38 @@ fun DailyRoutineScreen(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 18.sp
+                            fontSize = 14.sp
                         )
                     )
                     Text(
-                        text = "প্রতিদিনের কাজ ও পড়াশোনার সময়সূচী (${sortedTasks.size}টি)",
+                        text = "প্রতিদিনের কাজ ও সময়সূচী (${sortedTasks.size}টি) • অফলাইন এলার্ট",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 11.5.sp
-                        )
+                            fontSize = 9.5.sp
+                        ),
+                        maxLines = 1
                     )
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
+                    TextButton(
+                        onClick = { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.testTag("daily_routine_notif_perm_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NotificationsActive,
+                            contentDescription = "Enable Notification",
+                            tint = AccentBlip,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text(
+                            text = "এলার্ট দিন",
+                            color = AccentBlip,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        )
+                    }
                 }
             }
         }
@@ -245,13 +306,18 @@ fun DailyRoutineScreen(
                 editingTask = null
             },
             onSave = { savedTask ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
+                    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
                 viewModel.saveDailyRoutineTask(savedTask)
+                viewModel.syncRoutineNotifications(context)
                 showEditorDialog = false
                 editingTask = null
             },
             onDelete = if (editingTask != null) {
                 {
                     editingTask?.let { viewModel.deleteDailyRoutineTask(it.id) }
+                    viewModel.syncRoutineNotifications(context)
                     showEditorDialog = false
                     editingTask = null
                 }

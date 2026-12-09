@@ -9,6 +9,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,10 +21,10 @@ data class RichTextSpan(
     val italic: Boolean = false,
     val underline: Boolean = false,
     val strikethrough: Boolean = false,
-    val sizeScale: Float = 1.0f
+    val fontSizeSp: Float = 0f // 0f = default (15sp), or explicit 5f..40f
 ) {
     fun hasAnyStyle(): Boolean {
-        return bold || italic || underline || strikethrough || sizeScale != 1.0f
+        return bold || italic || underline || strikethrough || fontSizeSp >= 5f
     }
 
     fun sameStyle(other: RichTextSpan): Boolean {
@@ -31,7 +32,7 @@ data class RichTextSpan(
             italic == other.italic &&
             underline == other.underline &&
             strikethrough == other.strikethrough &&
-            kotlin.math.abs(sizeScale - other.sizeScale) < 0.01f
+            kotlin.math.abs(fontSizeSp - other.fontSizeSp) < 0.1f
     }
 }
 
@@ -40,10 +41,10 @@ data class RichStyleState(
     val italic: Boolean = false,
     val underline: Boolean = false,
     val strikethrough: Boolean = false,
-    val sizeScale: Float = 1.0f
+    val fontSizeSp: Float = 0f // 0f = default (15sp), or explicit 5f..40f
 ) {
     fun hasAnyStyle(): Boolean {
-        return bold || italic || underline || strikethrough || sizeScale != 1.0f
+        return bold || italic || underline || strikethrough || fontSizeSp >= 5f
     }
 }
 
@@ -58,6 +59,10 @@ enum class RichFormatAction {
 
 object RichTextNoteHelper {
 
+    const val DEFAULT_NOTE_FONT_SP = 15f
+    const val MIN_NOTE_FONT_SP = 5f
+    const val MAX_NOTE_FONT_SP = 40f
+
     fun parseSpans(json: String): List<RichTextSpan> {
         if (json.isBlank()) return emptyList()
         return try {
@@ -68,6 +73,15 @@ object RichTextNoteHelper {
                 val start = obj.optInt("s", 0)
                 val end = obj.optInt("e", 0)
                 if (end > start) {
+                    val fsp = if (obj.has("fsp")) {
+                        obj.optDouble("fsp", 0.0).toFloat().coerceIn(MIN_NOTE_FONT_SP, MAX_NOTE_FONT_SP)
+                    } else if (obj.has("sz")) {
+                        val scale = obj.optDouble("sz", 1.0).toFloat()
+                        if (kotlin.math.abs(scale - 1.0f) >= 0.05f) {
+                            (DEFAULT_NOTE_FONT_SP * scale).coerceIn(MIN_NOTE_FONT_SP, MAX_NOTE_FONT_SP)
+                        } else 0f
+                    } else 0f
+
                     result.add(
                         RichTextSpan(
                             start = start,
@@ -76,12 +90,12 @@ object RichTextNoteHelper {
                             italic = obj.optBoolean("i", false),
                             underline = obj.optBoolean("u", false),
                             strikethrough = obj.optBoolean("k", false),
-                            sizeScale = obj.optDouble("sz", 1.0).toFloat().coerceIn(0.8f, 2.0f)
+                            fontSizeSp = fsp
                         )
                     )
                 }
             }
-            result
+            normalizeSpans(result, Int.MAX_VALUE)
         } catch (_: Exception) {
             emptyList()
         }
@@ -99,8 +113,8 @@ object RichTextNoteHelper {
                 if (span.italic) put("i", true)
                 if (span.underline) put("u", true)
                 if (span.strikethrough) put("k", true)
-                if (kotlin.math.abs(span.sizeScale - 1.0f) >= 0.01f) {
-                    put("sz", span.sizeScale.toDouble())
+                if (span.fontSizeSp >= MIN_NOTE_FONT_SP) {
+                    put("fsp", span.fontSizeSp.toDouble())
                 }
             }
             array.put(obj)
@@ -111,7 +125,7 @@ object RichTextNoteHelper {
     fun buildRichAnnotatedString(
         text: String,
         spans: List<RichTextSpan>,
-        baseFontSizeSp: Float = 15f
+        baseFontSizeSp: Float = DEFAULT_NOTE_FONT_SP
     ): AnnotatedString {
         return buildAnnotatedString {
             append(text)
@@ -128,16 +142,18 @@ object RichTextNoteHelper {
                         1 -> decorations.first()
                         else -> TextDecoration.combine(decorations)
                     }
+                    val fontSizeUnit = if (span.fontSizeSp >= MIN_NOTE_FONT_SP) {
+                        val ratio = span.fontSizeSp / DEFAULT_NOTE_FONT_SP
+                        (baseFontSizeSp * ratio).coerceIn(MIN_NOTE_FONT_SP, 48f).sp
+                    } else {
+                        TextUnit.Unspecified
+                    }
                     addStyle(
                         style = SpanStyle(
                             fontWeight = if (span.bold) FontWeight.Bold else null,
                             fontStyle = if (span.italic) FontStyle.Italic else null,
                             textDecoration = combinedDecoration,
-                            fontSize = if (kotlin.math.abs(span.sizeScale - 1.0f) >= 0.01f) {
-                                (baseFontSizeSp * span.sizeScale).sp
-                            } else {
-                                androidx.compose.ui.unit.TextUnit.Unspecified
-                            }
+                            fontSize = fontSizeUnit
                         ),
                         start = s,
                         end = e
@@ -156,7 +172,6 @@ object RichTextNoteHelper {
         if (oldText == newText) return oldSpans
         if (newText.isEmpty()) return emptyList()
 
-        // Find common prefix and suffix to locate exact edit region
         val minLen = minOf(oldText.length, newText.length)
         var prefix = 0
         while (prefix < minLen && oldText[prefix] == newText[prefix]) {
@@ -180,15 +195,8 @@ object RichTextNoteHelper {
 
         for (span in oldSpans) {
             when {
-                // Entirely before the edited region
-                span.end <= editStart -> {
-                    updated.add(span)
-                }
-                // Entirely after the edited region
-                span.start >= oldEditEnd -> {
-                    updated.add(span.copy(start = span.start + delta, end = span.end + delta))
-                }
-                // Encloses or overlaps the edited region
+                span.end <= editStart -> updated.add(span)
+                span.start >= oldEditEnd -> updated.add(span.copy(start = span.start + delta, end = span.end + delta))
                 else -> {
                     if (span.start < editStart) {
                         val beforeEnd = minOf(span.end, editStart)
@@ -207,7 +215,6 @@ object RichTextNoteHelper {
             }
         }
 
-        // Apply active typing style to newly inserted characters
         if (newEditEnd > editStart && activeStyle.hasAnyStyle()) {
             updated.add(
                 RichTextSpan(
@@ -217,12 +224,52 @@ object RichTextNoteHelper {
                     italic = activeStyle.italic,
                     underline = activeStyle.underline,
                     strikethrough = activeStyle.strikethrough,
-                    sizeScale = activeStyle.sizeScale
+                    fontSizeSp = activeStyle.fontSizeSp
                 )
             )
         }
 
         return normalizeSpans(updated, newText.length)
+    }
+
+    private fun buildMergedSegments(
+        spans: List<RichTextSpan>,
+        rangeStart: Int,
+        rangeEnd: Int,
+        textLength: Int
+    ): Pair<List<Triple<Int, Int, RichStyleState>>, IntRange> {
+        val start = rangeStart.coerceIn(0, textLength)
+        val end = rangeEnd.coerceIn(0, textLength)
+
+        val points = sortedSetOf(0, textLength, start, end)
+        spans.forEach {
+            points.add(it.start.coerceIn(0, textLength))
+            points.add(it.end.coerceIn(0, textLength))
+        }
+        val boundaries = points.toList()
+        val segments = mutableListOf<Triple<Int, Int, RichStyleState>>()
+
+        for (i in 0 until boundaries.size - 1) {
+            val segS = boundaries[i]
+            val segE = boundaries[i + 1]
+            if (segE <= segS) continue
+
+            // Merge ALL enclosing spans instead of just firstOrNull so Bold + Italic + Size combine cleanly!
+            val matching = spans.filter { it.start <= segS && it.end >= segE }
+            val mergedStyle = if (matching.isEmpty()) {
+                RichStyleState()
+            } else {
+                RichStyleState(
+                    bold = matching.any { it.bold },
+                    italic = matching.any { it.italic },
+                    underline = matching.any { it.underline },
+                    strikethrough = matching.any { it.strikethrough },
+                    fontSizeSp = matching.lastOrNull { it.fontSizeSp >= MIN_NOTE_FONT_SP }?.fontSizeSp ?: 0f
+                )
+            }
+            segments.add(Triple(segS, segE, mergedStyle))
+        }
+        return segments to (start..end)
     }
 
     fun toggleFormattingOnRange(
@@ -236,87 +283,94 @@ object RichTextNoteHelper {
         val end = rangeEnd.coerceIn(0, textLength)
         if (end <= start) return spans
 
-        // Collect all split boundaries inside [0..textLength]
-        val points = sortedSetOf(0, textLength, start, end)
-        spans.forEach {
-            points.add(it.start.coerceIn(0, textLength))
-            points.add(it.end.coerceIn(0, textLength))
-        }
-        val boundaries = points.toList()
+        val (segments, _) = buildMergedSegments(spans, start, end, textLength)
+        val targetSegments = segments.filter { it.first >= start && it.second <= end }
 
-        // Build per-segment style list
-        data class Seg(val s: Int, val e: Int, var style: RichStyleState)
-
-        val segments = mutableListOf<Seg>()
-        for (i in 0 until boundaries.size - 1) {
-            val segS = boundaries[i]
-            val segE = boundaries[i + 1]
-            if (segE <= segS) continue
-            val matching = spans.firstOrNull { it.start <= segS && it.end >= segE }
-            val style = if (matching != null) {
-                RichStyleState(
-                    bold = matching.bold,
-                    italic = matching.italic,
-                    underline = matching.underline,
-                    strikethrough = matching.strikethrough,
-                    sizeScale = matching.sizeScale
-                )
-            } else {
-                RichStyleState()
-            }
-            segments.add(Seg(segS, segE, style))
-        }
-
-        val targetSegments = segments.filter { it.s >= start && it.e <= end }
         val shouldTurnOn = when (action) {
-            RichFormatAction.BOLD -> targetSegments.any { !it.style.bold }
-            RichFormatAction.ITALIC -> targetSegments.any { !it.style.italic }
-            RichFormatAction.UNDERLINE -> targetSegments.any { !it.style.underline }
-            RichFormatAction.STRIKETHROUGH -> targetSegments.any { !it.style.strikethrough }
-            RichFormatAction.LARGE_SIZE -> targetSegments.any { it.style.sizeScale < 1.25f }
+            RichFormatAction.BOLD -> targetSegments.any { !it.third.bold }
+            RichFormatAction.ITALIC -> targetSegments.any { !it.third.italic }
+            RichFormatAction.UNDERLINE -> targetSegments.any { !it.third.underline }
+            RichFormatAction.STRIKETHROUGH -> targetSegments.any { !it.third.strikethrough }
+            RichFormatAction.LARGE_SIZE -> targetSegments.any { it.third.fontSizeSp < 20f }
             RichFormatAction.DEFAULT_SIZE -> false
         }
 
-        segments.forEach { seg ->
-            if (seg.s >= start && seg.e <= end) {
-                seg.style = when (action) {
-                    RichFormatAction.BOLD -> seg.style.copy(bold = shouldTurnOn)
-                    RichFormatAction.ITALIC -> seg.style.copy(italic = shouldTurnOn)
-                    RichFormatAction.UNDERLINE -> seg.style.copy(underline = shouldTurnOn)
-                    RichFormatAction.STRIKETHROUGH -> seg.style.copy(strikethrough = shouldTurnOn)
-                    RichFormatAction.LARGE_SIZE -> seg.style.copy(sizeScale = if (shouldTurnOn) 1.35f else 1.0f)
-                    RichFormatAction.DEFAULT_SIZE -> seg.style.copy(sizeScale = 1.0f)
+        val updatedSpans = segments.mapNotNull { (segS, segE, oldSt) ->
+            val st = if (segS >= start && segE <= end) {
+                when (action) {
+                    RichFormatAction.BOLD -> oldSt.copy(bold = shouldTurnOn)
+                    RichFormatAction.ITALIC -> oldSt.copy(italic = shouldTurnOn)
+                    RichFormatAction.UNDERLINE -> oldSt.copy(underline = shouldTurnOn)
+                    RichFormatAction.STRIKETHROUGH -> oldSt.copy(strikethrough = shouldTurnOn)
+                    RichFormatAction.LARGE_SIZE -> oldSt.copy(fontSizeSp = if (shouldTurnOn) 21f else 0f)
+                    RichFormatAction.DEFAULT_SIZE -> oldSt.copy(fontSizeSp = 0f)
                 }
-            }
-        }
+            } else oldSt
 
-        val rawResult = segments.mapNotNull { seg ->
-            val st = seg.style
             if (!st.hasAnyStyle()) null
             else RichTextSpan(
-                start = seg.s,
-                end = seg.e,
+                start = segS,
+                end = segE,
                 bold = st.bold,
                 italic = st.italic,
                 underline = st.underline,
                 strikethrough = st.strikethrough,
-                sizeScale = st.sizeScale
+                fontSizeSp = st.fontSizeSp
             )
         }
 
-        return normalizeSpans(rawResult, textLength)
+        return normalizeSpans(updatedSpans, textLength)
+    }
+
+    fun setFontSizeOnRange(
+        spans: List<RichTextSpan>,
+        rangeStart: Int,
+        rangeEnd: Int,
+        targetFontSizeSp: Float,
+        textLength: Int
+    ): List<RichTextSpan> {
+        val start = rangeStart.coerceIn(0, textLength)
+        val end = rangeEnd.coerceIn(0, textLength)
+        if (end <= start) return spans
+
+        val effectiveSize = if (targetFontSizeSp <= 0f || kotlin.math.abs(targetFontSizeSp - DEFAULT_NOTE_FONT_SP) < 0.1f) {
+            0f
+        } else {
+            targetFontSizeSp.coerceIn(MIN_NOTE_FONT_SP, MAX_NOTE_FONT_SP)
+        }
+
+        val (segments, _) = buildMergedSegments(spans, start, end, textLength)
+        val updatedSpans = segments.mapNotNull { (segS, segE, oldSt) ->
+            val st = if (segS >= start && segE <= end) {
+                oldSt.copy(fontSizeSp = effectiveSize)
+            } else oldSt
+
+            if (!st.hasAnyStyle()) null
+            else RichTextSpan(
+                start = segS,
+                end = segE,
+                bold = st.bold,
+                italic = st.italic,
+                underline = st.underline,
+                strikethrough = st.strikethrough,
+                fontSizeSp = st.fontSizeSp
+            )
+        }
+
+        return normalizeSpans(updatedSpans, textLength)
     }
 
     fun styleAtOffset(spans: List<RichTextSpan>, offset: Int): RichStyleState {
-        val hit = spans.firstOrNull { offset > it.start && offset <= it.end }
-            ?: spans.firstOrNull { offset >= it.start && offset < it.end }
-        return if (hit != null) {
+        val hits = spans.filter {
+            (offset > it.start && offset <= it.end) || (offset >= it.start && offset < it.end)
+        }
+        return if (hits.isNotEmpty()) {
             RichStyleState(
-                bold = hit.bold,
-                italic = hit.italic,
-                underline = hit.underline,
-                strikethrough = hit.strikethrough,
-                sizeScale = hit.sizeScale
+                bold = hits.any { it.bold },
+                italic = hits.any { it.italic },
+                underline = hits.any { it.underline },
+                strikethrough = hits.any { it.strikethrough },
+                fontSizeSp = hits.lastOrNull { it.fontSizeSp >= MIN_NOTE_FONT_SP }?.fontSizeSp ?: 0f
             )
         } else {
             RichStyleState()
@@ -348,9 +402,9 @@ object RichTextNoteHelper {
     }
 }
 
-class RichNoteVisualTransformation(
+data class RichNoteVisualTransformation(
     private val spans: List<RichTextSpan>,
-    private val baseFontSizeSp: Float = 15f
+    private val baseFontSizeSp: Float = RichTextNoteHelper.DEFAULT_NOTE_FONT_SP
 ) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val styled = RichTextNoteHelper.buildRichAnnotatedString(

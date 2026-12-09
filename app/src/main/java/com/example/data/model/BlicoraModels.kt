@@ -23,7 +23,8 @@ data class CampusGroup(
     val bannerEndHex: Long = 0xFF7C3AED,
     val memberCount: Int = 1,
     val isJoined: Boolean = true,
-    val isCreatedByUser: Boolean = false
+    val isCreatedByUser: Boolean = false,
+    val isPrivate: Boolean = false
 )
 
 data class RipplePost(
@@ -58,7 +59,16 @@ data class ChatMessage(
     val time: String,
     val videoUri: String = "",
     val videoMeta: String = "",
-    val aspectRatio: Float = 16f / 9f
+    val aspectRatio: Float = 16f / 9f,
+    val imageUri: String = "",
+    val voiceUri: String = "",
+    val voiceDurationSec: Int = 0,
+    val fileUri: String = "",
+    val fileName: String = "",
+    val fileMime: String = "",
+    val fileSizeText: String = "",
+    val sharedPostAuthor: String = "",
+    val sharedPostText: String = ""
 )
 
 data class BlipContact(

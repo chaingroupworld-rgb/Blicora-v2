@@ -97,7 +97,7 @@ fun NotificationsScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("notifications_full_screen")
     ) {
-        // Full-Screen Header
+        // 35% Smaller Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -106,19 +106,21 @@ fun NotificationsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(34.dp)
                         .testTag("notifications_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -128,34 +130,35 @@ fun NotificationsScreen(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 18.sp
+                            fontSize = 14.sp
                         )
                     )
                     Text(
                         text = if (unreadCount > 0) "$unreadCount টি অপঠিত নোটিফিকেশন" else "সবগুলো পড়া হয়েছে",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 11.sp
+                            fontSize = 9.5.sp
                         )
                     )
                 }
                 if (unreadCount > 0) {
                     TextButton(
                         onClick = { viewModel.markAllNotificationsRead() },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                         modifier = Modifier.testTag("mark_all_notifications_read_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.DoneAll,
                             contentDescription = "Mark all read",
                             tint = palette.accent,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "সব পঠিত",
                             color = palette.accent,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            fontSize = 10.5.sp
                         )
                     }
                 }
@@ -164,8 +167,8 @@ fun NotificationsScreen(
 
         // Category Filter Row
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             items(filters) { filter ->
                 val isSelected = selectedFilter == filter
@@ -176,7 +179,8 @@ fun NotificationsScreen(
                         Text(
                             text = filter,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 11.5.sp
                             )
                         )
                     },
@@ -199,35 +203,36 @@ fun NotificationsScreen(
         // Notifications Stream
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (filteredNotifications.isEmpty()) {
                 item {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(containerColor = palette.surface),
                         border = BorderStroke(1.dp, palette.border)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(32.dp),
+                                .padding(26.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Notifications,
                                 contentDescription = null,
                                 tint = palette.textMuted,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(34.dp)
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "কোনো নোটিফিকেশন নেই",
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = palette.textMain
+                                    color = palette.textMain,
+                                    fontSize = 13.sp
                                 )
                             )
                         }
@@ -279,7 +284,7 @@ private fun NotificationFullCard(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .testTag("notification_item_${item.id}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (item.isUnread) accent.copy(alpha = 0.08f) else palette.surface
         ),
@@ -291,25 +296,25 @@ private fun NotificationFullCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.Top
         ) {
             Surface(
                 shape = CircleShape,
                 color = accent.copy(alpha = 0.16f),
-                modifier = Modifier.size(44.dp)
+                modifier = Modifier.size(38.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = item.category,
                         tint = accent,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -322,39 +327,39 @@ private fun NotificationFullCard(
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.5.sp
+                            fontSize = 12.5.sp
                         ),
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     if (item.isUnread) {
                         Box(
                             modifier = Modifier
-                                .size(9.dp)
+                                .size(7.5.dp)
                                 .background(accent, CircleShape)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
 
                 Text(
                     text = item.subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = palette.textMuted,
-                        lineHeight = 19.sp,
-                        fontSize = 13.sp
+                        lineHeight = 16.sp,
+                        fontSize = 11.2.sp
                     )
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(5.dp))
 
                 Text(
                     text = "${item.category} • ${item.time}",
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = accent,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
+                        fontSize = 9.5.sp
                     )
                 )
             }

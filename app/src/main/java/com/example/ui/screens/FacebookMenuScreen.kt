@@ -112,7 +112,7 @@ fun FacebookMenuScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .verticalScroll(rememberScrollState())
     ) {
-        // Top Navigation Header
+        // 35% Smaller Top Navigation Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -121,19 +121,21 @@ fun FacebookMenuScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .height(42.dp)
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(34.dp)
                         .testTag("menu_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = palette.textMain
+                        tint = palette.textMain,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
@@ -142,7 +144,7 @@ fun FacebookMenuScreen(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 18.sp
+                        fontSize = 14.5.sp
                     )
                 )
             }

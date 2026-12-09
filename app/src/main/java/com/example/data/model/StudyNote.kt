@@ -9,10 +9,13 @@ data class StudyNote(
     val id: Long = 0,
     val title: String,
     val content: String,
-    val category: String, // ল্যাব রিপোর্ট, অ্যাসাইনমেন্ট, থিওরি নোট, পরীক্ষার প্রস্তুতি
+    val category: String = "",
     val subjectCode: String = "",
+    val subjectName: String = "",
     val timestamp: Long = System.currentTimeMillis(),
     val isImportant: Boolean = false,
     val isCompleted: Boolean = false,
+    val isPinned: Boolean = false,
+    val isFavorite: Boolean = false,
     val formattedSpansJson: String = ""
 )
