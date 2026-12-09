@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BLICORA</title>
+  <style>
+    :root {
+      --transition-fluid: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+      --nav-height: 56px;
+      --header-height: 52px;
+      --search-bar-height: 46px;
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #07090e;
+      --bg-surface: #101420;
+      --bg-glass: rgba(16, 20, 32, 0.94);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-neon: #6366f1;
+      --accent-ripple: #06b6d4;
+      --accent-blip: #10b981;
+      --accent-clash: #f43f5e;
+      --accent-aura: #8b5cf6;
+      --bubble-user: #4f46e5;
+      --bubble-bot: #192033;
+    }
+
+    [data-theme="navy"] {
+      --bg-primary: #091124;
+      --bg-surface: #111e3b;
+      --bg-glass: rgba(17, 30, 59, 0.94);
+      --border-subtle: rgba(56, 189, 248, 0.12);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-neon: #38bdf8;
+      --accent-ripple: #38bdf8;
+      --accent-blip: #34d399;
+      --accent-clash: #fb7185;
+      --accent-aura: #818cf8;
+      --bubble-user: #0284c7;
+      --bubble-bot: #18284d;
+    }
+
+    [data-theme="neon"] {
+      --bg-primary: #0a0416;
+      --bg-surface: #15092a;
+      --bg-glass: rgba(21, 9, 42, 0.94);
+      --border-subtle: rgba(236, 72, 153, 0.18);
+      --text-main: #fdf4ff;
+      --text-muted: #c084fc;
+      --accent-neon: #ec4899;
+      --accent-ripple: #f43f5e;
+      --accent-blip: #06b6d4;
+      --accent-clash: #f59e0b;
+      --accent-aura: #d946ef;
+      --bubble-user: #c026d3;
+      --bubble-bot: #261142;
+    }
+
+    [data-theme="light"] {
+      --bg-primary: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-neon: #4f46e5;
+      --accent-ripple: #0891b2;
+      --accent-blip: #059669;
+      --accent-clash: #e11d48;
+      --accent-aura: #7c3aed;
+      --bubble-user: #4f46e5;
+      --bubble-bot: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .app-viewport {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg-primary);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.6);
+      overflow-x: hidden;
+    }
+
+    .top-floating-bar-unit {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: 100%;
+      max-width: 480px;
+      z-index: 120;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-subtle);
+      transition: var(--transition-fluid);
+    }
+
+    .top-floating-bar-unit.nav-hidden {
+      transform: translateX(-50%) translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .header-top-row {
+      height: var(--header-height);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-logo {
+      font-size: 22px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(115deg, var(--text-main) 10%, var(--accent-neon) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      cursor: pointer;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-action-btn {
+      background: rgba(125, 125, 125, 0.08);
+      border: 1px solid var(--border-subtle);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: var(--transition-fluid);
+    }
+
+    .icon-action-btn:active {
+      transform: scale(0.9);
+      border-color: var(--accent-neon);
+    }
+
+    .ripple-search-wrapper {
+      padding: 0 14px 10px 14px;
+      display: none;
+    }
+
+    .ripple-search-wrapper.visible {
+      display: block;
+    }
+
+    .typewriter-search-box {
+      width: 100%;
+      height: 38px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 19px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 10px;
+    }
+
+    .typewriter-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 13px;
+      width: 100%;
+    }
+
+    main.viewport-content {
+      flex: 1;
+      padding-top: calc(var(--header-height) + var(--search-bar-height) + 10px);
+      padding-bottom: calc(var(--nav-height) + 24px);
+      padding-left: 12px;
+      padding-right: 12px;
+      min-height: 100vh;
+    }
+
+    .app-screen {
+      display: none;
+      opacity: 0;
+      transform: scale(0.98);
+      transition: var(--transition-fluid);
+    }
+
+    .app-screen.active {
+      display: block;
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .ripple-post {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .post-author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .author-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    .author-meta h4 {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .author-meta span {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .post-body p {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      opacity: 0.92;
+    }
+
+    .post-img-cover {
+      width: 100%;
+      height: 210px;
+      border-radius: 14px;
+      object-fit: cover;
+      margin-bottom: 10px;
+    }
+
+    .post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 5px 8px;
+      border-radius: 8px;
+    }
+
+    .action-btn.active {
+      color: var(--accent-ripple);
+      font-weight: 600;
+    }
+
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+
+    .chat-avatar-wrap {
+      position: relative;
+    }
+
+    .chat-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      object-fit: cover;
+    }
+
+    .chat-status {
+      position: absolute;
+      bottom: -1px;
+      right: -1px;
+      width: 10px;
+      height: 10px;
+      background: var(--accent-blip);
+      border: 2px solid var(--bg-surface);
+      border-radius: 50%;
+    }
+
+    .chat-content {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .chat-top-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .chat-top-line h4 {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .chat-top-line span {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .chat-sub-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-sub-line p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    .unread-badge {
+      background: var(--accent-blip);
+      color: #000;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 8px;
+    }
+
+    .chat-floating-search-flag {
+      position: fixed;
+      bottom: 74px;
+      right: calc(50% - 215px);
+      width: 44px;
+      height: 44px;
+      background: var(--accent-blip);
+      color: #000;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.45);
+      z-index: 110;
+      transition: var(--transition-fluid);
+    }
+
+    @media (max-width: 480px) {
+      .chat-floating-search-flag {
+        right: 18px;
+      }
+    }
+
+    .chat-search-overlay {
+      position: fixed;
+      top: var(--header-height);
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      transition: var(--transition-fluid);
+      z-index: 115;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chat-search-overlay.open {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .conversation-room {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-primary);
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      max-width: 480px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .conversation-room.open {
+      display: flex;
+    }
+
+    .whatsapp-header {
+      height: 56px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+    }
+
+    .whatsapp-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .whatsapp-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .whatsapp-header-info h4 {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .whatsapp-header-info span {
+      font-size: 10px;
+      color: var(--accent-blip);
+      display: block;
+    }
+
+    .whatsapp-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .convo-messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-bubble {
+      max-width: 75%;
+      padding: 8px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: var(--bubble-user);
+      color: #fff;
+      border-bottom-right-radius: 2px;
+    }
+
+    .chat-bubble.bot {
+      align-self: flex-start;
+      background: var(--bubble-bot);
+      color: var(--text-main);
+      border-bottom-left-radius: 2px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .chat-bubble .msg-time {
+      font-size: 9px;
+      align-self: flex-end;
+      opacity: 0.65;
+    }
+
+    .chat-input-bar {
+      padding: 8px 10px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chat-input-field {
+      flex: 1;
+      background: rgba(125, 125, 125, 0.08);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 8px 12px;
+      font-size: 13px;
+      outline: none;
+      color: var(--text-main);
+    }
+
+    .whatsapp-send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-blip);
+      border: none;
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .game-zone-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .game-arena-playbox {
+      width: 100%;
+      background: #000;
+      border: 1px solid var(--accent-clash);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.2);
+    }
+
+    .game-play-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    #gameCanvas {
+      background: #070913;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      height: 220px;
+      touch-action: none;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .game-controls-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .game-btn {
+      background: var(--accent-clash);
+      color: #fff;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .clash-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .clash-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .clash-card img {
+      width: 100%;
+      height: 95px;
+      object-fit: cover;
+    }
+
+    .clash-info {
+      padding: 8px 10px;
+    }
+
+    .clash-info h4 {
+      font-size: 12.5px;
+      margin-bottom: 2px;
+    }
+
+    .clash-info span {
+      font-size: 9.5px;
+      color: var(--accent-clash);
+      font-weight: 600;
+    }
+
+    .aura-shell {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - var(--header-height) - var(--nav-height) - 40px);
+    }
+
+    .aura-messages-flow {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 12px;
+    }
+
+    .aura-interactive-input-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 6px 8px 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .aura-interactive-input-wrap input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 13px;
+    }
+
+    .aura-interactive-input-wrap button {
+      background: var(--accent-aura);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .side-drawer, .accounts-modal, .theme-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 350;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .side-drawer.open, .accounts-modal.open, .theme-modal.open {
+      display: flex;
+    }
+
+    .drawer-panel, .accounts-panel, .theme-panel {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .drawer-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .theme-selection-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .theme-card-option {
+      border: 1px solid var(--border-subtle);
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .theme-indicator-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: calc(100% - 20px);
+      max-width: 456px;
+      height: var(--nav-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px;
+      z-index: 120;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: var(--transition-fluid);
+    }
+
+    nav.bottom-nav.nav-hidden {
+      transform: translateX(-50%) translateY(calc(100% + 30px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex: 1;
+      height: 100%;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: var(--transition-fluid);
+    }
+
+    .nav-item .nav-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .nav-item.active {
+      color: var(--accent-ripple);
+    }
+
+    .nav-item.active[data-tab="blip"] {
+      color: var(--accent-blip);
+    }
+
+    .nav-item.active[data-tab="clash"] {
+      color: var(--accent-clash);
+    }
+
+    .nav-item.active[data-tab="aura"] {
+      color: var(--accent-aura);
+    }
+
+    .nav-center-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+
+    .center-plus-btn {
+      position: absolute;
+      top: -4px;
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent-neon) 0%, var(--accent-ripple) 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid var(--bg-primary);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+      cursor: pointer;
+      transition: var(--transition-fluid);
+    }
+
+    .center-plus-btn:active {
+      transform: scale(0.9) rotate(45deg);
+    }
+
+    .custom-icon {
+      width: 23px;
+      height: 23px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-viewport">
+
+    <div class="top-floating-bar-unit" id="topFloatingUnit">
+      <div class="header-top-row">
+        <div class="brand-logo" onclick="switchTab('ripple')">BLICORA</div>
+        <div class="header-actions">
+          
+          <div class="icon-action-btn" id="openThemeBtn" title="Theme">
+            <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="5" />
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+          </div>
+
+          <div class="icon-action-btn" id="openAccountsBtn" title="Accounts">
+            <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+              <circle cx="12" cy="8" r="4.2" />
+              <path d="M4.5 20c0-3.6 3.4-6.2 7.5-6.2s7.5 2.6 7.5 6.2" />
+            </svg>
+          </div>
+
+          <div class="icon-action-btn" id="openMenuBtn" title="Menu">
+            <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+              <line x1="4" y1="6" x2="20" y2="6" stroke-width="2.2" />
+              <line x1="9" y1="12" x2="20" y2="12" stroke-width="2.2" />
+              <line x1="4" y1="18" x2="16" y2="18" stroke-width="2.2" />
+            </svg>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="ripple-search-wrapper visible" id="rippleSearchWrapper">
+        <div class="typewriter-search-box">
+          <svg class="custom-icon" style="width: 16px; height: 16px; stroke: var(--text-muted);" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.5" y1="16.5" x2="21" y2="21" stroke-width="2.2" />
+          </svg>
+          <input type="text" class="typewriter-input" id="rippleTypewriterInput" readonly>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-search-overlay" id="chatSearchOverlay">
+      <div class="typewriter-search-box" style="margin-bottom: 0;">
+        <svg class="custom-icon" style="width: 16px; height: 16px; stroke: var(--text-muted);" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.5" y1="16.5" x2="21" y2="21" stroke-width="2.2" />
+        </svg>
+        <input type="text" id="chatSearchInput" placeholder="search messages or contacts" style="background: transparent; border: none; outline: none; color: var(--text-main); width: 100%; font-size: 13px;">
+      </div>
+    </div>
+
+    <main class="viewport-content" id="mainViewport">
+
+      <section class="app-screen active" id="screen-ripple">
+        <div id="ripplePostsContainer"></div>
+      </section>
+
+      <section class="app-screen" id="screen-blip">
+        <div class="chat-list" id="chatListContainer"></div>
+
+        <div class="chat-floating-search-flag" id="chatSearchFlagBtn" title="Search Chats">
+          <svg class="custom-icon" style="stroke: #000; width: 20px; height: 20px;" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="16.5" y1="16.5" x2="21" y2="21" stroke-width="2.4" />
+          </svg>
+        </div>
+      </section>
+
+      <section class="app-screen" id="screen-clash">
+        <div class="game-zone-shell">
+          <div class="game-arena-playbox">
+            <div class="game-play-header">
+              <span>CYBER DODGE ARCADE</span>
+              <span>SCORE: <span id="gameScore">0</span></span>
+            </div>
+            <canvas id="gameCanvas" width="380" height="200"></canvas>
+            <div class="game-controls-bar">
+              <button class="game-btn" onclick="startOrRestartGame()">START / RESTART</button>
+            </div>
+          </div>
+
+          <div class="clash-grid">
+            <div class="clash-card">
+              <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=350&q=80" alt="Game">
+              <div class="clash-info">
+                <h4>Neon Drift</h4>
+                <span>4.8k Active Players</span>
+              </div>
+            </div>
+
+            <div class="clash-card">
+              <img src="https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=350&q=80" alt="Game">
+              <div class="clash-info">
+                <h4>Quantum Blitz</h4>
+                <span>2.3k In Tournament</span>
+              </div>
+            </div>
+
+            <div class="clash-card">
+              <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=350&q=80" alt="Game">
+              <div class="clash-info">
+                <h4>Cyber Katana</h4>
+                <span>1.1k Duels</span>
+              </div>
+            </div>
+
+            <div class="clash-card">
+              <img src="https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?auto=format&fit=crop&w=350&q=80" alt="Game">
+              <div class="clash-info">
+                <h4>Reflex Duel</h4>
+                <span>3.5k Online</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="app-screen" id="screen-aura">
+        <div class="aura-shell">
+          <div class="aura-messages-flow" id="auraMessagesContainer">
+            <div class="chat-bubble bot">
+              হ্যালো! আমি Aura, আপনার BLICORA ইন্টেলিজেন্ট এআই অ্যাসিস্ট্যান্ট। আমাকে যেকোনো প্রশ্ন করতে পারেন—কোডিং, ম্যাথ, গেমিং স্ট্র্যাটেজি কিংবা আড্ডা!
+              <span class="msg-time">Just now</span>
+            </div>
+          </div>
+
+          <div class="aura-interactive-input-wrap">
+            <input type="text" id="auraUserInput" placeholder="Ask Aura anything (English or Bangla)..." autocomplete="off">
+            <button onclick="sendAuraMessage()">
+              <svg class="custom-icon" style="width: 15px; height: 15px; stroke: #fff;" viewBox="0 0 24 24">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <div class="conversation-room" id="conversationRoom">
+      <div class="whatsapp-header">
+        <div class="whatsapp-header-left">
+          <div class="icon-action-btn" onclick="closeChat()" style="border:none; width:30px; height:30px;">←</div>
+          <img src="" id="convoAvatar" class="whatsapp-avatar" alt="">
+          <div class="whatsapp-header-info">
+            <h4 id="convoName">Contact Name</h4>
+            <span id="convoStatus">online</span>
+          </div>
+        </div>
+        <div class="whatsapp-header-actions">
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <path d="M23 7l-7 5 7 5V7z" />
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+          </svg>
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="1.5" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+            <circle cx="12" cy="19" r="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="convo-messages" id="convoMessages">
+        <div class="chat-bubble bot">
+          Hey! Connected on WhatsApp-style end-to-end encrypted Blip.
+          <span class="msg-time">10:42 AM</span>
+        </div>
+      </div>
+
+      <div class="chat-input-bar">
+        <input type="text" class="chat-input-field" id="directChatInput" placeholder="Message..." autocomplete="off">
+        <button class="whatsapp-send-btn" onclick="sendDirectMessage()">
+          <svg class="custom-icon" style="width: 16px; height: 16px; stroke: #000;" viewBox="0 0 24 24">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="theme-modal" id="themeModal">
+      <div class="theme-panel">
+        <div class="drawer-title-row">
+          <h3>Choose Interface Mood</h3>
+          <div class="icon-action-btn" id="closeThemeBtn">✕</div>
+        </div>
+        <div class="theme-selection-grid">
+          <div class="theme-card-option" onclick="setAppTheme('dark')">
+            <div class="theme-indicator-circle" style="background: #07090e;"></div>
+            <span>Dark Void</span>
+          </div>
+          <div class="theme-card-option" onclick="setAppTheme('navy')">
+            <div class="theme-indicator-circle" style="background: #091124;"></div>
+            <span>Navy Dark</span>
+          </div>
+          <div class="theme-card-option" onclick="setAppTheme('neon')">
+            <div class="theme-indicator-circle" style="background: #0a0416;"></div>
+            <span>Neon Dark</span>
+          </div>
+          <div class="theme-card-option" onclick="setAppTheme('light')">
+            <div class="theme-indicator-circle" style="background: #f8fafc; border: 1px solid #cbd5e1;"></div>
+            <span style="color: var(--text-main);">Light Mood</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-drawer" id="sideDrawer">
+      <div class="drawer-panel">
+        <div class="drawer-title-row">
+          <h3>BLICORA Menu</h3>
+          <div class="icon-action-btn" id="closeDrawerBtn">✕</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; cursor: pointer;" onclick="switchTab('ripple'); closeAllModals();">Ripple Feed</div>
+          <div style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; cursor: pointer;" onclick="switchTab('blip'); closeAllModals();">Blip Messenger</div>
+          <div style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; cursor: pointer;" onclick="switchTab('clash'); closeAllModals();">Clash Gaming</div>
+          <div style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; cursor: pointer;" onclick="switchTab('aura'); closeAllModals();">Aura AI Agent</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="accounts-modal" id="accountsModal">
+      <div class="accounts-panel">
+        <div class="drawer-title-row">
+          <h3>User Profile & Accounts</h3>
+          <div class="icon-action-btn" id="closeAccountsBtn">✕</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+          <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&h=160&q=80" style="width: 52px; height: 52px; border-radius: 16px; object-fit: cover;" alt="">
+          <div>
+            <h4 style="font-size: 15px;">Alex Vance</h4>
+            <span style="font-size: 11.5px; color: var(--accent-ripple);">@alex_blicora</span>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center;">
+          <div style="background: rgba(125,125,125,0.06); padding: 8px; border-radius: 10px;">
+            <h4>30</h4>
+            <span style="font-size: 10px; color: var(--text-muted);">Ripples</span>
+          </div>
+          <div style="background: rgba(125,125,125,0.06); padding: 8px; border-radius: 10px;">
+            <h4>4.2k</h4>
+            <span style="font-size: 10px; color: var(--text-muted);">Echoes</span>
+          </div>
+          <div style="background: rgba(125,125,125,0.06); padding: 8px; border-radius: 10px;">
+            <h4>1,280</h4>
+            <span style="font-size: 10px; color: var(--text-muted);">Sparks</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav" id="bottomNav">
+      
+      <div class="nav-item active" data-tab="ripple" onclick="switchTab('ripple')">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="14" rx="3" />
+          <line x1="7" y1="8" x2="17" y2="8" />
+          <line x1="7" y1="12" x2="13" y2="12" />
+          <path d="M7 21h10" />
+        </svg>
+        <span class="nav-label">Ripple</span>
+      </div>
+
+      <div class="nav-item" data-tab="blip" onclick="switchTab('blip')">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M21 12c0 4.4-3.6 8-8 8-1.5 0-2.9-.4-4.2-1.1L3 21l2.1-5.8C4.4 14 4 13 4 12c0-4.4 3.6-8 8-8s9 3.6 9 8z" />
+          <circle cx="9" cy="12" r="1.2" fill="currentColor"/>
+          <circle cx="13" cy="12" r="1.2" fill="currentColor"/>
+          <circle cx="17" cy="12" r="1.2" fill="currentColor"/>
+        </svg>
+        <span class="nav-label">Blip</span>
+      </div>
+
+      <div class="nav-center-wrapper">
+        <div class="center-plus-btn" title="Create" onclick="alert('Launch Ripple, Room or Clash Match')">
+          <svg style="width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round;" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="nav-item" data-tab="clash" onclick="switchTab('clash')">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M14.5 4l5.5 5.5-8 8-3-1-1-3 6.5-9.5z" />
+          <path d="M9.5 4L4 9.5l8 8 3-1 1-3L9.5 4z" />
+          <line x1="12" y1="12" x2="12" y2="20" stroke-width="2.2" />
+        </svg>
+        <span class="nav-label">Clash</span>
+      </div>
+
+      <div class="nav-item" data-tab="aura" onclick="switchTab('aura')">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z" />
+          <circle cx="19" cy="19" r="2" />
+          <circle cx="5" cy="19" r="1" />
+        </svg>
+        <span class="nav-label">Aura</span>
+      </div>
+
+    </nav>
+
+  </div>
+
+  <script>
+    const themeModal = document.getElementById('themeModal');
+    const sideDrawer = document.getElementById('sideDrawer');
+    const accountsModal = document.getElementById('accountsModal');
+    const chatSearchOverlay = document.getElementById('chatSearchOverlay');
+    const chatSearchFlagBtn = document.getElementById('chatSearchFlagBtn');
+    const conversationRoom = document.getElementById('conversationRoom');
+    const convoMessages = document.getElementById('convoMessages');
+    const directChatInput = document.getElementById('directChatInput');
+    const auraMessagesContainer = document.getElementById('auraMessagesContainer');
+    const auraUserInput = document.getElementById('auraUserInput');
+    const topFloatingUnit = document.getElementById('topFloatingUnit');
+    const bottomNav = document.getElementById('bottomNav');
+    const rippleSearchWrapper = document.getElementById('rippleSearchWrapper');
+    const mainViewport = document.getElementById('mainViewport');
+
+    function setAppTheme(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      closeAllModals();
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      const targetScreen = document.getElementById('screen-' + tabId);
+      const targetNavItem = document.querySelector(`.nav-item[data-tab="${tabId}"]`);
+      if (targetScreen) targetScreen.classList.add('active');
+      if (targetNavItem) targetNavItem.classList.add('active');
+
+      if (tabId === 'ripple') {
+        rippleSearchWrapper.classList.add('visible');
+        mainViewport.style.paddingTop = 'calc(var(--header-height) + var(--search-bar-height) + 10px)';
+      } else {
+        rippleSearchWrapper.classList.remove('visible');
+        mainViewport.style.paddingTop = 'calc(var(--header-height) + 14px)';
+      }
+
+      if (tabId !== 'blip') chatSearchOverlay.classList.remove('open');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
+    window.addEventListener('scroll', () => {
+      const currentScrollY = window.pageYOffset || document.documentElement.scrollTop;
+      const diff = currentScrollY - lastScrollY;
+
+      if (currentScrollY <= 15) {
+        topFloatingUnit.classList.remove('nav-hidden');
+        bottomNav.classList.remove('nav-hidden');
+      } else if (diff > 6) {
+        topFloatingUnit.classList.add('nav-hidden');
+        bottomNav.classList.add('nav-hidden');
+      } else if (diff < -6) {
+        topFloatingUnit.classList.remove('nav-hidden');
+        bottomNav.classList.remove('nav-hidden');
+      }
+      lastScrollY = currentScrollY;
+    }, { passive: true });
+
+    const postTopics = [
+      "Cybernetic UI systems in BLICORA launch week",
+      "Just climbed to Grandmaster in Clash Reflex Arena!",
+      "Aura AI now writes procedural game maps in seconds",
+      "Night vibe at Tokyo tech expo with holographic displays",
+      "Building the next-generation decentralized real-time feed",
+      "Quantum computing meets mobile web viewports",
+      "Neural voice synthesis update coming to Blip calls",
+      "Design systems with zero stock assets are the future",
+      "Clash tournament knockout stage streaming live",
+      "Who is up for a 4-player cyber shootout right now?",
+      "Synthwave playlists hitting 24k listeners on BLICORA",
+      "Micro-animations with smooth cubic bezier transitions",
+      "Aura helped me refactor 400 lines of messy logic in 2s",
+      "Virtual economy tokens earned in the arena are live",
+      "Deep dark aesthetic mode with glowing neon accents",
+      "Interactive physics inside HTML5 canvas never felt so snappy",
+      "Blip voice notes with instant text transcription preview",
+      "Creating seamless super-apps without context flips",
+      "Clash arena high scores are getting insane today",
+      "Sunset cityscapes captured on the anamorphic lens",
+      "Clean UI architecture with zero dependency overload",
+      "Next generation web sockets handling 100k blip packets",
+      "Aura just predicted my next tournament opponent correctly",
+      "Weekend coding sprint: 30 new modular widgets added",
+      "Interactive mini-games embedded right inside the feed",
+      "Minimalist typography rules for mobile screen readability",
+      "Low latency multi-device synchronization showcase",
+      "The blur glassmorphism effect hits different on OLED",
+      "Exploring cyberpunk fashion and futuristic concept art",
+      "30th Ripple milestone reached! Thank you all for the boosts"
+    ];
+
+    const postImages = [
+      "https://images.unsplash.com/photo-1518770660439-4636190af475",
+      "https://images.unsplash.com/photo-1542751371-adc38448a05e",
+      "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+      "https://images.unsplash.com/photo-1550745165-9bc0b252726f",
+      "https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd",
+      "https://images.unsplash.com/photo-1563089145-599997674d42",
+      "https://images.unsplash.com/photo-1508739773434-c26b3d09e071",
+      "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5",
+      "https://images.unsplash.com/photo-1515260268569-9271009adfdb",
+      "https://images.unsplash.com/photo-1451187580459-43490279c0fa"
+    ];
+
+    const authors = [
+      { name: "Aria Silva", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb" },
+      { name: "Kaelen Vance", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d" },
+      { name: "Maya Lin", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330" },
+      { name: "Zayn Ray", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e" },
+      { name: "Elena Rostova", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9" },
+      { name: "Kenji Sato", avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6" }
+    ];
+
+    const rippleContainer = document.getElementById('ripplePostsContainer');
+    let generatedPostsHTML = '';
+
+    for (let i = 0; i < 30; i++) {
+      const author = authors[i % authors.length];
+      const imgUrl = postImages[i % postImages.length] + '?auto=format&fit=crop&w=700&q=80';
+      const avatarUrl = author.avatar + '?auto=format&fit=crop&w=120&h=120&q=80';
+      const text = postTopics[i];
+      const boosts = (1.2 * (i + 1) + 0.4).toFixed(1) + 'k';
+      const echoes = (140 + i * 22);
+
+      generatedPostsHTML += `
+        <article class="ripple-post">
+          <div class="post-header">
+            <div class="post-author">
+              <img src="${avatarUrl}" class="author-avatar" alt="Author">
+              <div class="author-meta">
+                <h4>${author.name}</h4>
+                <span>${(i + 1) * 3}m ago • Global Ripple</span>
+              </div>
+            </div>
+          </div>
+          <div class="post-body">
+            <p>${text}</p>
+            <img src="${imgUrl}" class="post-img-cover" loading="lazy" alt="Feed Visual">
+          </div>
+          <div class="post-actions">
+            <div class="action-btn" onclick="toggleBoost(this)">
+              <svg class="custom-icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24">
+                <path d="M12 2L15 9H22L16.5 13.5L18.5 21L12 16.5L5.5 21L7.5 13.5L2 9H9L12 2Z" />
+              </svg>
+              <span>${boosts} Boosts</span>
+            </div>
+            <div class="action-btn">
+              <svg class="custom-icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+              <span>${echoes} Echoes</span>
+            </div>
+            <div class="action-btn">
+              <svg class="custom-icon" style="width: 15px; height: 15px;" viewBox="0 0 24 24">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+              <span>Share</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+    rippleContainer.innerHTML = generatedPostsHTML;
+
+    function toggleBoost(btn) {
+      btn.classList.toggle('active');
+    }
+
+    const chatContacts = [
+      { name: "Maya Lin", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330", msg: "Hey, check out the new clash arena game!", time: "Just now", unread: 2 },
+      { name: "Clash Squad Alpha", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e", msg: "Match starting in 5 minutes! Jump in.", time: "8m ago", unread: 5 },
+      { name: "Zayn Ray", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde", msg: "Can you send me the ripple link?", time: "1h ago", unread: 0 },
+      { name: "Elena Rostova", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9", msg: "Aura AI solved the game bracket issue.", time: "3h ago", unread: 1 },
+      { name: "Kenji Sato", avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6", msg: "GG on that reflex match earlier!", time: "Yesterday", unread: 0 }
+    ];
+
+    const chatListContainer = document.getElementById('chatListContainer');
+    let chatListHTML = '';
+    chatContacts.forEach(contact => {
+      const fullAvatar = contact.avatar + '?auto=format&fit=crop&w=120&h=120&q=80';
+      chatListHTML += `
+        <div class="chat-item" onclick="openChat('${contact.name}', '${fullAvatar}')">
+          <div class="chat-avatar-wrap">
+            <img src="${fullAvatar}" class="chat-avatar" alt="Avatar">
+            <div class="chat-status"></div>
+          </div>
+          <div class="chat-content">
+            <div class="chat-top-line">
+              <h4>${contact.name}</h4>
+              <span>${contact.time}</span>
+            </div>
+            <div class="chat-sub-line">
+              <p>${contact.msg}</p>
+              ${contact.unread > 0 ? `<span class="unread-badge">${contact.unread}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    chatListContainer.innerHTML = chatListHTML;
+
+    const typePhrases = ["Find Your Topic...", "Discover Ripples...", "Explore Clash Arenas...", "Ask Aura Agent..."];
+    let phraseIdx = 0;
+    let charIdx = 0;
+    let isDeleting = false;
+    const typewriterEl = document.getElementById('rippleTypewriterInput');
+
+    function runTypewriter() {
+      const currentPhrase = typePhrases[phraseIdx];
+      if (isDeleting) {
+        typewriterEl.placeholder = currentPhrase.substring(0, charIdx - 1);
+        charIdx--;
+      } else {
+        typewriterEl.placeholder = currentPhrase.substring(0, charIdx + 1);
+        charIdx++;
+      }
+
+      let speed = isDeleting ? 35 : 75;
+
+      if (!isDeleting && charIdx === currentPhrase.length) {
+        speed = 1800;
+        isDeleting = true;
+      } else if (isDeleting && charIdx === 0) {
+        isDeleting = false;
+        phraseIdx = (phraseIdx + 1) % typePhrases.length;
+        speed = 400;
+      }
+
+      setTimeout(runTypewriter, speed);
+    }
+    runTypewriter();
+
+    if (chatSearchFlagBtn) {
+      chatSearchFlagBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        chatSearchOverlay.classList.toggle('open');
+        if (chatSearchOverlay.classList.contains('open')) {
+          document.getElementById('chatSearchInput').focus();
+        }
+      });
+    }
+
+    window.addEventListener('click', (e) => {
+      if (chatSearchOverlay && !chatSearchOverlay.contains(e.target) && e.target !== chatSearchFlagBtn) {
+        chatSearchOverlay.classList.remove('open');
+      }
+      if (e.target === themeModal) themeModal.classList.remove('open');
+      if (e.target === sideDrawer) sideDrawer.classList.remove('open');
+      if (e.target === accountsModal) accountsModal.classList.remove('open');
+    });
+
+    document.getElementById('openThemeBtn').addEventListener('click', () => themeModal.classList.add('open'));
+    document.getElementById('closeThemeBtn').addEventListener('click', () => themeModal.classList.remove('open'));
+    document.getElementById('openMenuBtn').addEventListener('click', () => sideDrawer.classList.add('open'));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => sideDrawer.classList.remove('open'));
+    document.getElementById('openAccountsBtn').addEventListener('click', () => accountsModal.classList.add('open'));
+    document.getElementById('closeAccountsBtn').addEventListener('click', () => accountsModal.classList.remove('open'));
+
+    function closeAllModals() {
+      themeModal.classList.remove('open');
+      sideDrawer.classList.remove('open');
+      accountsModal.classList.remove('open');
+    }
+
+    function openChat(name, avatarUrl) {
+      document.getElementById('convoName').innerText = name;
+      document.getElementById('convoAvatar').src = avatarUrl;
+      conversationRoom.classList.add('open');
+    }
+
+    function closeChat() {
+      conversationRoom.classList.remove('open');
+    }
+
+    function sendDirectMessage() {
+      const text = directChatInput.value.trim();
+      if (!text) return;
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'chat-bubble user';
+      userBubble.innerHTML = `${text} <span class="msg-time">${timeStr} ✓✓</span>`;
+      convoMessages.appendChild(userBubble);
+      directChatInput.value = '';
+      convoMessages.scrollTop = convoMessages.scrollHeight;
+
+      document.getElementById('convoStatus').innerText = 'typing...';
+
+      setTimeout(() => {
+        document.getElementById('convoStatus').innerText = 'online';
+        const replyBubble = document.createElement('div');
+        replyBubble.className = 'chat-bubble bot';
+        replyBubble.innerHTML = `Got it: "${text}". Let's team up on Clash next! <span class="msg-time">${timeStr}</span>`;
+        convoMessages.appendChild(replyBubble);
+        convoMessages.scrollTop = convoMessages.scrollHeight;
+      }, 1000);
+    }
+
+    directChatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendDirectMessage();
+    });
+
+    function getIntelligentAuraResponse(query) {
+      const q = query.toLowerCase();
+      if (q.includes('কেমন') || q.includes('how are you')) {
+        return "আলহামদুলিল্লাহ, আমি চমৎকার আছি! BLICORA-এর নিউরাল কোর পুরোপুরি সচল। আপনি কেমন আছেন?";
+      }
+      if (q.includes('নাম') || q.includes('who are you') || q.includes('name')) {
+        return "আমি Aura—BLICORA প্ল্যাটফর্মের পার্সোনাল এআই এজেন্ট। আমি সোশ্যাল রিপল ড্রাফট, চ্যাট সামারি ও ক্ল্যাশ গেমিংয়ে সাহায্য করতে তৈরি।";
+      }
+      if (q.includes('গেম') || q.includes('game') || q.includes('clash')) {
+        return "Clash সেকশনে এখন 'Cyber Dodge' গেম লাইভ চলছে! আপনি সেখানে গিয়ে মাউস বা আঙুল দিয়ে আপনার স্পেসশিপ নিয়ন্ত্রণ করে হাইস্কোর করতে পারেন।";
+      }
+      if (q.includes('পোস্ট') || q.includes('ripple') || q.includes('feed')) {
+        return "Ripple ফিডে এখন ৩০টি ডায়নামিক পোস্ট লাইভ রয়েছে। আপনি চাইলে যেকোনো পোস্টে বুস্ট (Like) দিতে পারেন কিংবা শেয়ার করতে পারেন।";
+      }
+      if (q.includes('chat') || q.includes('blip') || q.includes('মেসেজ')) {
+        return "Blip হলো আমাদের লো-ল্যাটেন্সি মেসেজিং উইন্ডো। হোয়াটসঅ্যাপের মতো স্ক্রিনে আপনি বন্ধুদের সাথে এখনই এন্ড-টু-এন্ড সুরক্ষিত চ্যাট শুরু করতে পারেন।";
+      }
+      if (q.includes('+') || q.includes('যোগ') || q.includes('math') || !isNaN(evalSafe(q))) {
+        const result = evalSafe(q);
+        if (result !== null) return `গণনার ফলাফল হলো: ${result}`;
+      }
+      return `আপনার প্রশ্নটি বিশ্লেষণ করলাম: "${query}"। BLICORA-এর ডাটাবেজ অনুযায়ী সবকিছু সর্বোচ্চ পারফরম্যান্সে কাজ করছে। আর কোনো নির্দিষ্ট সাহায্য লাগবে কি?`;
+    }
+
+    function evalSafe(fn) {
+      try {
+        if (/^[0-9+\-*/.()\s]+$/.test(fn)) {
+          return Function('return ' + fn)();
+        }
+      } catch (e) {
+        return null;
+      }
+      return null;
+    }
+
+    function sendAuraMessage() {
+      const text = auraUserInput.value.trim();
+      if (!text) return;
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'chat-bubble user';
+      userBubble.innerHTML = `${text} <span class="msg-time">${timeStr}</span>`;
+      auraMessagesContainer.appendChild(userBubble);
+      auraUserInput.value = '';
+      auraMessagesContainer.scrollTop = auraMessagesContainer.scrollHeight;
+
+      setTimeout(() => {
+        const responseText = getIntelligentAuraResponse(text);
+        const botBubble = document.createElement('div');
+        botBubble.className = 'chat-bubble bot';
+        botBubble.innerHTML = `${responseText} <span class="msg-time">${timeStr}</span>`;
+        auraMessagesContainer.appendChild(botBubble);
+        auraMessagesContainer.scrollTop = auraMessagesContainer.scrollHeight;
+      }, 600);
+    }
+
+    auraUserInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendAuraMessage();
+    });
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('gameScore');
+    let gameRunning = false;
+    let score = 0;
+    let player = { x: 190, y: 170, size: 14, speed: 6 };
+    let obstacles = [];
+    let gameLoopId = null;
+
+    function resetGame() {
+      score = 0;
+      scoreEl.innerText = score;
+      player.x = canvas.width / 2;
+      player.y = canvas.height - 30;
+      obstacles = [];
+    }
+
+    function startOrRestartGame() {
+      if (gameLoopId) cancelAnimationFrame(gameLoopId);
+      resetGame();
+      gameRunning = true;
+      runGame();
+    }
+
+    function spawnObstacle() {
+      if (Math.random() < 0.08) {
+        const width = Math.random() * 40 + 20;
+        obstacles.push({
+          x: Math.random() * (canvas.width - width),
+          y: -10,
+          w: width,
+          h: 10,
+          speed: Math.random() * 2 + 2.5
+        });
+      }
+    }
+
+    function runGame() {
+      if (!gameRunning) return;
+
+      ctx.fillStyle = '#070913';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#06b6d4';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#06b6d4';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      spawnObstacle();
+
+      ctx.fillStyle = '#f43f5e';
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = '#f43f5e';
+      for (let i = 0; i < obstacles.length; i++) {
+        const obs = obstacles[i];
+        obs.y += obs.speed;
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+        if (
+          player.x + player.size > obs.x &&
+          player.x - player.size < obs.x + obs.w &&
+          player.y + player.size > obs.y &&
+          player.y - player.size < obs.y + obs.h
+        ) {
+          gameRunning = false;
+          alert('GAME OVER! Score: ' + score);
+          return;
+        }
+
+        if (obs.y > canvas.height) {
+          obstacles.splice(i, 1);
+          i--;
+          score += 10;
+          scoreEl.innerText = score;
+        }
+      }
+      ctx.shadowBlur = 0;
+
+      gameLoopId = requestAnimationFrame(runGame);
+    }
+
+    function movePlayer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const x = (clientX - rect.left) * scaleX;
+      if (x > 15 && x < canvas.width - 15) {
+        player.x = x;
+      }
+    }
+
+    canvas.addEventListener('mousemove', movePlayer);
+    canvas.addEventListener('touchmove', (e) => {
+      movePlayer(e);
+      e.preventDefault();
+    }, { passive: false });
+
+    ctx.fillStyle = '#070913';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Click START to Play Cyber Dodge Arcade', canvas.width / 2, canvas.height / 2);
+  </script>
+</body>
+</html>

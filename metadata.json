@@ -1,0 +1,8 @@
+{
+  "name": "BLicora",
+  "description": "বাংলাদেশ পলিটেকনিক শিক্ষার্থীদের জন্য স্মার্ট ক্যাম্পাস প্ল্যাটফর্ম: BTEB সিজিপিএ, ৪ ডিপার্টমেন্টের সিলেবাস, ক্লাস রুটিন, স্টাডি নোটবুক, কমিউনিটি ফিড, চ্যাট, টেক কুইজ ও Aura AI মেন্টর।",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

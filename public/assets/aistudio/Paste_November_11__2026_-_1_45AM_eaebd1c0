@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark-void">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BLICORA - Ripple</title>
+  <style>
+    :root {
+      --transition-fluid: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      --nav-height: 56px;
+      --header-height: 52px;
+      --search-height: 44px;
+    }
+
+    [data-theme="dark-void"] {
+      --bg-primary: #07090e;
+      --bg-surface: #101420;
+      --bg-glass: rgba(16, 20, 32, 0.94);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-neon: #6366f1;
+      --accent-ripple: #06b6d4;
+      --accent-blip: #10b981;
+      --accent-clash: #f43f5e;
+      --accent-aura: #8b5cf6;
+      --comment-bubble: #192033;
+    }
+
+    [data-theme="dark-navy"] {
+      --bg-primary: #091124;
+      --bg-surface: #111e3b;
+      --bg-glass: rgba(17, 30, 59, 0.94);
+      --border-subtle: rgba(56, 189, 248, 0.12);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-neon: #38bdf8;
+      --accent-ripple: #38bdf8;
+      --accent-blip: #34d399;
+      --accent-clash: #fb7185;
+      --accent-aura: #818cf8;
+      --comment-bubble: #18284d;
+    }
+
+    [data-theme="dark-neon"] {
+      --bg-primary: #0a0416;
+      --bg-surface: #15092a;
+      --bg-glass: rgba(21, 9, 42, 0.94);
+      --border-subtle: rgba(236, 72, 153, 0.18);
+      --text-main: #fdf4ff;
+      --text-muted: #c084fc;
+      --accent-neon: #ec4899;
+      --accent-ripple: #f43f5e;
+      --accent-blip: #06b6d4;
+      --accent-clash: #f59e0b;
+      --accent-aura: #d946ef;
+      --comment-bubble: #261142;
+    }
+
+    [data-theme="dark-emerald"] {
+      --bg-primary: #04140e;
+      --bg-surface: #0b241a;
+      --bg-glass: rgba(11, 36, 26, 0.94);
+      --border-subtle: rgba(16, 185, 129, 0.15);
+      --text-main: #f0fdf4;
+      --text-muted: #86efac;
+      --accent-neon: #10b981;
+      --accent-ripple: #34d399;
+      --accent-blip: #059669;
+      --accent-clash: #f87171;
+      --accent-aura: #a7f3d0;
+      --comment-bubble: #13392a;
+    }
+
+    [data-theme="light-pure"] {
+      --bg-primary: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-neon: #4f46e5;
+      --accent-ripple: #0891b2;
+      --accent-blip: #059669;
+      --accent-clash: #e11d48;
+      --accent-aura: #7c3aed;
+      --comment-bubble: #f1f5f9;
+    }
+
+    [data-theme="light-warm"] {
+      --bg-primary: #fbf9f5;
+      --bg-surface: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(180, 140, 100, 0.15);
+      --text-main: #292524;
+      --text-muted: #78716c;
+      --accent-neon: #d97706;
+      --accent-ripple: #ea580c;
+      --accent-blip: #16a34a;
+      --accent-clash: #dc2626;
+      --accent-aura: #9333ea;
+      --comment-bubble: #f5f2ea;
+    }
+
+    [data-theme="light-cyan"] {
+      --bg-primary: #f0fdfa;
+      --bg-surface: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(13, 148, 136, 0.12);
+      --text-main: #134e4a;
+      --text-muted: #5eead4;
+      --accent-neon: #0d9488;
+      --accent-ripple: #06b6d4;
+      --accent-blip: #10b981;
+      --accent-clash: #f43f5e;
+      --accent-aura: #6366f1;
+      --comment-bubble: #e6fffa;
+    }
+
+    [data-theme="light-lavender"] {
+      --bg-primary: #faf5ff;
+      --bg-surface: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(147, 51, 234, 0.12);
+      --text-main: #3b0764;
+      --text-muted: #a855f7;
+      --accent-neon: #9333ea;
+      --accent-ripple: #c084fc;
+      --accent-blip: #10b981;
+      --accent-clash: #e11d48;
+      --accent-aura: #7c3aed;
+      --comment-bubble: #f3e8ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .app-viewport {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg-primary);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.6);
+      overflow-x: hidden;
+    }
+
+    header.fixed-main-header {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      height: var(--header-height);
+      z-index: 150;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+
+    .brand-logo {
+      font-size: 22px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(115deg, var(--text-main) 10%, var(--accent-neon) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-action-btn {
+      background: rgba(125, 125, 125, 0.08);
+      border: 1px solid var(--border-subtle);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      text-decoration: none;
+      transition: var(--transition-fluid);
+    }
+
+    .icon-action-btn:active {
+      transform: scale(0.9);
+      border-color: var(--accent-neon);
+    }
+
+    .search-collapsible-bar {
+      position: fixed;
+      top: var(--header-height);
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: 100%;
+      max-width: 480px;
+      height: var(--search-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      z-index: 140;
+      transition: var(--transition-fluid);
+      opacity: 1;
+    }
+
+    .search-collapsible-bar.hidden {
+      transform: translateX(-50%) translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .typewriter-search-box {
+      width: 100%;
+      height: 34px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 17px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 10px;
+    }
+
+    .typewriter-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 13px;
+      width: 100%;
+    }
+
+    main.viewport-content {
+      flex: 1;
+      padding-top: calc(var(--header-height) + var(--search-height) + 12px);
+      padding-bottom: calc(var(--nav-height) + 24px);
+      padding-left: 12px;
+      padding-right: 12px;
+      min-height: 100vh;
+    }
+
+    .ripple-post {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .post-author {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .author-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+
+    .author-meta h4 {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .author-meta span {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .post-body {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      opacity: 0.92;
+    }
+
+    .read-more-trigger {
+      color: var(--accent-ripple);
+      cursor: pointer;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .post-img-cover {
+      width: 100%;
+      height: 210px;
+      border-radius: 14px;
+      object-fit: cover;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .post-metrics-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 4px 8px 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .post-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .action-icon-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pure-action-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(125, 125, 125, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: var(--transition-fluid);
+      position: relative;
+    }
+
+    .pure-action-btn:hover {
+      background: rgba(125, 125, 125, 0.12);
+    }
+
+    .pure-action-btn.liked {
+      background: rgba(234, 179, 8, 0.14);
+      color: #eab308;
+    }
+
+    .pure-action-btn.liked svg {
+      fill: #eab308;
+      stroke: #eab308;
+    }
+
+    .pure-action-btn.disliked {
+      background: rgba(239, 68, 68, 0.14);
+      color: #ef4444;
+    }
+
+    .pure-action-btn.disliked svg {
+      fill: #ef4444;
+      stroke: #ef4444;
+    }
+
+    .pure-action-btn.anim-pop svg {
+      animation: popEffect 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popEffect {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+
+    .post-detail-view {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg-primary);
+      z-index: 500;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .post-detail-view.open {
+      display: flex;
+    }
+
+    .detail-inner-wrapper {
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-primary);
+      position: relative;
+    }
+
+    .detail-header-bar {
+      height: var(--header-height);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      flex-shrink: 0;
+    }
+
+    .detail-scroll-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .detail-post-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .comments-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      padding-left: 4px;
+    }
+
+    .comments-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .comment-item {
+      display: flex;
+      gap: 10px;
+    }
+
+    .comment-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .comment-bubble-wrap {
+      flex: 1;
+    }
+
+    .comment-bubble {
+      background: var(--comment-bubble);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 8px 12px;
+    }
+
+    .comment-author-name {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .comment-text-body {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-main);
+    }
+
+    .comment-micro-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 4px;
+      padding-left: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .comment-action-link {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .comment-action-link.liked {
+      color: #eab308;
+    }
+
+    .comment-action-link.disliked {
+      color: #ef4444;
+    }
+
+    .detail-comment-input-bar {
+      height: 56px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .detail-comment-field {
+      flex: 1;
+      height: 38px;
+      background: rgba(125, 125, 125, 0.08);
+      border: 1px solid var(--border-subtle);
+      border-radius: 19px;
+      padding: 0 14px;
+      font-size: 13px;
+      outline: none;
+      color: var(--text-main);
+    }
+
+    .detail-comment-send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-ripple);
+      border: none;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 350;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .theme-category-header {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 12px 0 8px 0;
+    }
+
+    .theme-selection-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .theme-card-option {
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: var(--transition-fluid);
+      background: rgba(125, 125, 125, 0.04);
+    }
+
+    .theme-card-option.active-theme {
+      border: 2px solid #3b82f6;
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .theme-indicator-circle {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .create-ripple-textarea {
+      width: 100%;
+      height: 110px;
+      background: rgba(125, 125, 125, 0.08);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+      resize: none;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+
+    .create-ripple-submit-btn {
+      width: 100%;
+      height: 42px;
+      background: linear-gradient(135deg, var(--accent-neon) 0%, var(--accent-ripple) 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: calc(100% - 20px);
+      max-width: 456px;
+      height: var(--nav-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px;
+      z-index: 140;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      transition: var(--transition-fluid);
+    }
+
+    nav.bottom-nav.hidden {
+      transform: translateX(-50%) translateY(calc(100% + 30px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex: 1;
+      height: 100%;
+      cursor: pointer;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: var(--transition-fluid);
+    }
+
+    .nav-item .nav-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .nav-item.active {
+      color: var(--accent-ripple);
+    }
+
+    .nav-center-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+
+    .center-plus-btn {
+      position: absolute;
+      top: -4px;
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent-neon) 0%, var(--accent-ripple) 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid var(--bg-primary);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+      cursor: pointer;
+      transition: var(--transition-fluid);
+    }
+
+    .center-plus-btn:active {
+      transform: scale(0.9) rotate(45deg);
+    }
+
+    .custom-icon {
+      width: 23px;
+      height: 23px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-viewport">
+
+    <header class="fixed-main-header">
+      <a href="index.html" class="brand-logo">BLICORA</a>
+      <div class="header-actions">
+        <div class="icon-action-btn" id="openThemeBtn" title="Theme">
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5" />
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        </div>
+        <a href="../accounts/index.html" class="icon-action-btn" title="Accounts">
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4.2" />
+            <path d="M4.5 20c0-3.6 3.4-6.2 7.5-6.2s7.5 2.6 7.5 6.2" />
+          </svg>
+        </a>
+        <div class="icon-action-btn" id="openMenuBtn" title="Menu">
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <line x1="4" y1="6" x2="20" y2="6" stroke-width="2.2" />
+            <line x1="9" y1="12" x2="20" y2="12" stroke-width="2.2" />
+            <line x1="4" y1="18" x2="16" y2="18" stroke-width="2.2" />
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <div class="search-collapsible-bar" id="searchCollapsibleBar">
+      <div class="typewriter-search-box">
+        <svg class="custom-icon" style="width: 16px; height: 16px; stroke: var(--text-muted);" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.5" y1="16.5" x2="21" y2="21" stroke-width="2.2" />
+        </svg>
+        <input type="text" class="typewriter-input" id="rippleTypewriterInput" readonly>
+      </div>
+    </div>
+
+    <main class="viewport-content" id="mainViewport">
+      <div id="ripplePostsContainer"></div>
+    </main>
+
+    <div class="post-detail-view" id="postDetailView">
+      <div class="detail-inner-wrapper">
+        <div class="detail-header-bar">
+          <div class="icon-action-btn" onclick="closePostDetail()" style="border:none;">←</div>
+          <h4 style="font-size: 15px; font-weight: 700;">Post</h4>
+          <div style="width: 34px;"></div>
+        </div>
+        <div class="detail-scroll-content">
+          <div class="detail-post-card" id="detailPostContainer"></div>
+          <div class="comments-section-title">Comments</div>
+          <div class="comments-stream" id="detailCommentsStream"></div>
+        </div>
+        <div class="detail-comment-input-bar">
+          <input type="text" class="detail-comment-field" id="newCommentInput" placeholder="Write a comment..." autocomplete="off">
+          <button class="detail-comment-send-btn" onclick="submitNewComment()">
+            <svg class="custom-icon" style="width: 15px; height: 15px; stroke: #fff;" viewBox="0 0 24 24">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="createRippleModal">
+      <div class="modal-panel">
+        <div class="modal-title-row">
+          <h3>Create New Ripple</h3>
+          <div class="icon-action-btn" id="closeCreateModalBtn">✕</div>
+        </div>
+        <textarea class="create-ripple-textarea" id="newRippleTextInput" placeholder="What is rippling in your world?"></textarea>
+        <button class="create-ripple-submit-btn" onclick="publishNewRipple()">Publish Ripple</button>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="themeModal">
+      <div class="modal-panel">
+        <div class="modal-title-row">
+          <h3>Choose Interface Mood</h3>
+          <div class="icon-action-btn" id="closeThemeBtn">✕</div>
+        </div>
+
+        <div class="theme-category-header">Dark Themes (4)</div>
+        <div class="theme-selection-grid">
+          <div class="theme-card-option" data-theme-val="dark-void" onclick="setAppTheme('dark-void')">
+            <div class="theme-indicator-circle" style="background: #07090e;"></div>
+            <span>Dark Void</span>
+          </div>
+          <div class="theme-card-option" data-theme-val="dark-navy" onclick="setAppTheme('dark-navy')">
+            <div class="theme-indicator-circle" style="background: #091124;"></div>
+            <span>Navy Dark</span>
+          </div>
+          <div class="theme-card-option" data-theme-val="dark-neon" onclick="setAppTheme('dark-neon')">
+            <div class="theme-indicator-circle" style="background: #0a0416;"></div>
+            <span>Neon Dark</span>
+          </div>
+          <div class="theme-card-option" data-theme-val="dark-emerald" onclick="setAppTheme('dark-emerald')">
+            <div class="theme-indicator-circle" style="background: #04140e;"></div>
+            <span>Emerald Dark</span>
+          </div>
+        </div>
+
+        <div class="theme-category-header">Light Themes (4)</div>
+        <div class="theme-selection-grid">
+          <div class="theme-card-option" data-theme-val="light-pure" onclick="setAppTheme('light-pure')">
+            <div class="theme-indicator-circle" style="background: #f8fafc; border: 1px solid #cbd5e1;"></div>
+            <span style="color: var(--text-main);">Clean Light</span>
+          </div>
+          <div class="theme-card-option" data-theme-val="light-warm" onclick="setAppTheme('light-warm')">
+            <div class="theme-indicator-circle" style="background: #fbf9f5; border: 1px solid #d6d3d1;"></div>
+            <span style="color: var(--text-main);">Warm Cream</span>
+          </div>
+          <div class="theme-card-option" data-theme-val="light-cyan" onclick="setAppTheme('light-cyan')">
+            <div class="theme-indicator-circle" style="background: #f0fdfa; border: 1px solid #99f6e4;"></div>
+            <span style="color: var(--text-main);">Cyan Mist</span>
+          </div>
+          <div class="theme-card-option" data-theme-val="light-lavender" onclick="setAppTheme('light-lavender')">
+            <div class="theme-indicator-circle" style="background: #faf5ff; border: 1px solid #e9d5ff;"></div>
+            <span style="color: var(--text-main);">Lavender Light</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" id="sideDrawer">
+      <div class="modal-panel">
+        <div class="modal-title-row">
+          <h3>BLICORA Menu</h3>
+          <div class="icon-action-btn" id="closeDrawerBtn">✕</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <a href="index.html" style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; text-decoration: none; color: inherit;">Ripple Feed</a>
+          <a href="../blip/index.html" style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; text-decoration: none; color: inherit;">Blip Messenger</a>
+          <a href="../clash/index.html" style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; text-decoration: none; color: inherit;">Clash Gaming</a>
+          <a href="../aura/index.html" style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; text-decoration: none; color: inherit;">Aura AI Agent</a>
+          <a href="../accounts/index.html" style="padding: 10px; background: rgba(125,125,125,0.06); border-radius: 10px; text-decoration: none; color: inherit;">Accounts & Profile</a>
+        </div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav" id="bottomNav">
+      
+      <a href="index.html" class="nav-item active">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="14" rx="3" />
+          <line x1="7" y1="8" x2="17" y2="8" />
+          <line x1="7" y1="12" x2="13" y2="12" />
+          <path d="M7 21h10" />
+        </svg>
+        <span class="nav-label">Ripple</span>
+      </a>
+
+      <a href="../blip/index.html" class="nav-item">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M21 12c0 4.4-3.6 8-8 8-1.5 0-2.9-.4-4.2-1.1L3 21l2.1-5.8C4.4 14 4 13 4 12c0-4.4 3.6-8 8-8s9 3.6 9 8z" />
+          <circle cx="9" cy="12" r="1.2" fill="currentColor"/>
+          <circle cx="13" cy="12" r="1.2" fill="currentColor"/>
+          <circle cx="17" cy="12" r="1.2" fill="currentColor"/>
+        </svg>
+        <span class="nav-label">Blip</span>
+      </a>
+
+      <div class="nav-center-wrapper">
+        <div class="center-plus-btn" id="openCreateModalBtn" title="Create Ripple">
+          <svg style="width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round;" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </div>
+      </div>
+
+      <a href="../clash/index.html" class="nav-item">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M14.5 4l5.5 5.5-8 8-3-1-1-3 6.5-9.5z" />
+          <path d="M9.5 4L4 9.5l8 8 3-1 1-3L9.5 4z" />
+          <line x1="12" y1="12" x2="12" y2="20" stroke-width="2.2" />
+        </svg>
+        <span class="nav-label">Clash</span>
+      </a>
+
+      <a href="../aura/index.html" class="nav-item">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z" />
+          <circle cx="19" cy="19" r="2" />
+          <circle cx="5" cy="19" r="1" />
+        </svg>
+        <span class="nav-label">Aura</span>
+      </a>
+
+    </nav>
+
+  </div>
+
+  <script>
+    const savedTheme = localStorage.getItem('blicora_theme') || 'dark-void';
+    applyThemeUI(savedTheme);
+
+    function applyThemeUI(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      localStorage.setItem('blicora_theme', themeName);
+      document.querySelectorAll('.theme-card-option').forEach(card => {
+        if (card.getAttribute('data-theme-val') === themeName) {
+          card.classList.add('active-theme');
+        } else {
+          card.classList.remove('active-theme');
+        }
+      });
+    }
+
+    function setAppTheme(themeName) {
+      applyThemeUI(themeName);
+      closeAllModals();
+    }
+
+    const themeModal = document.getElementById('themeModal');
+    const sideDrawer = document.getElementById('sideDrawer');
+    const createRippleModal = document.getElementById('createRippleModal');
+    const searchCollapsibleBar = document.getElementById('searchCollapsibleBar');
+    const bottomNav = document.getElementById('bottomNav');
+    const newRippleTextInput = document.getElementById('newRippleTextInput');
+    const postDetailView = document.getElementById('postDetailView');
+    const detailPostContainer = document.getElementById('detailPostContainer');
+    const detailCommentsStream = document.getElementById('detailCommentsStream');
+    const newCommentInput = document.getElementById('newCommentInput');
+
+    document.getElementById('openThemeBtn').addEventListener('click', () => themeModal.classList.add('open'));
+    document.getElementById('closeThemeBtn').addEventListener('click', () => themeModal.classList.remove('open'));
+    document.getElementById('openMenuBtn').addEventListener('click', () => sideDrawer.classList.add('open'));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => sideDrawer.classList.remove('open'));
+    document.getElementById('openCreateModalBtn').addEventListener('click', () => createRippleModal.classList.add('open'));
+    document.getElementById('closeCreateModalBtn').addEventListener('click', () => createRippleModal.classList.remove('open'));
+
+    function closeAllModals() {
+      themeModal.classList.remove('open');
+      sideDrawer.classList.remove('open');
+      createRippleModal.classList.remove('open');
+    }
+
+    window.addEventListener('click', (e) => {
+      if (e.target === themeModal) themeModal.classList.remove('open');
+      if (e.target === sideDrawer) sideDrawer.classList.remove('open');
+      if (e.target === createRippleModal) createRippleModal.classList.remove('open');
+    });
+
+    let lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
+    window.addEventListener('scroll', () => {
+      const currentScrollY = window.pageYOffset || document.documentElement.scrollTop;
+      const diff = currentScrollY - lastScrollY;
+
+      if (currentScrollY <= 15) {
+        searchCollapsibleBar.classList.remove('hidden');
+        bottomNav.classList.remove('hidden');
+      } else if (diff > 6) {
+        searchCollapsibleBar.classList.add('hidden');
+        bottomNav.classList.add('hidden');
+      } else if (diff < -6) {
+        searchCollapsibleBar.classList.remove('hidden');
+        bottomNav.classList.remove('hidden');
+      }
+      lastScrollY = currentScrollY;
+    }, { passive: true });
+
+    const rawPostTexts = [
+      "Cybernetic UI systems in BLICORA launch week bringing ultra low latency communication to the decentralized web with smooth 60fps micro-animations and seamless contextual page transforms across all mobile viewports.",
+      "Just climbed to Grandmaster rank in Clash Reflex Arena! The new neural bot opponents are insanely fast and predict movement flawlessly.",
+      "Aura AI now writes procedural game maps and custom story scripts in less than two seconds flat with zero API lag on mobile browsers.",
+      "Night walk through Tokyo tech expo with vibrant holographic billboard projections lighting up the midnight sky in pure violet and cyan reflections.",
+      "Building the next-generation decentralized real-time feed where content creators retain absolute ownership of their audience graph without black-box algorithmic interference or sudden shadow bans.",
+      "Quantum computing meets mobile web viewports. The speed improvements in state synchronization are fundamentally changing how real-time multiplayer states interact.",
+      "Neural voice synthesis update coming to Blip voice rooms this week. Crystal clear lossless audio compression with zero bandwidth strain.",
+      "Design systems built with zero stock assets and purely mathematical SVG geometry are undeniably the future of lightweight, ultra-crisp mobile web applications.",
+      "Clash tournament knockout stage is streaming live right now! Squad Alpha is leading by forty points in the grand finals.",
+      "Who is up for a four-player cyber shootout in the arcade room right now? Room code is open for the next ten minutes.",
+      "Synthwave chill radio hitting twenty-four thousand concurrent listeners on BLICORA today. Thank you everyone for the immense energy and love.",
+      "Smooth cubic bezier physics make UI interactions feel grounded and tangible. Here is a breakdown of how we achieved fluid spring transitions.",
+      "Aura helped me refactor four hundred lines of messy legacy state management logic in less than two seconds without breaking a single unit test.",
+      "Virtual economy tokens earned in the clash arena are now officially usable for exclusive creator badges and room personalization assets.",
+      "Deep dark aesthetic mode with glowing neon accents hitting OLED panels with zero battery drain. Pure eye candy after sunset.",
+      "Interactive physics inside HTML5 canvas never felt so snappy. Tested at high refresh rates on both budget and flagship handheld devices.",
+      "Blip voice notes now feature instant text transcription previews so you can read what was said without plugging in headphones during noisy commutes.",
+      "Creating seamless super-apps without jarring page flips requires obsessive attention to scroll position preservation and cached DOM states.",
+      "Clash arena high scores are getting absolutely unbelievable today. Someone just clocked ninety-eight thousand points on Cyber Dodge without losing a single life.",
+      "Golden hour cityscapes captured on anamorphic glass showing the raw architectural beauty of urban skylines right before nightfall.",
+      "Clean UI architecture with zero external dependency overload ensures your web application boots instantly even on spotty edge connections.",
+      "Next generation web sockets handling one hundred thousand blip packets concurrently with sub-millisecond response latency worldwide.",
+      "Aura just predicted my next tournament opponent correctly and suggested three tactical counter-maneuvers that secured the victory.",
+      "Weekend coding sprint completed with thirty new modular widgets added to our component library for faster rapid prototyping.",
+      "Interactive mini-games embedded right inside the feed turn passive content scrolling into an active shared social experience.",
+      "Minimalist typography rules for mobile screen readability emphasize ample line height and subtle letter spacing over heavy decorative fonts.",
+      "Low latency multi-device synchronization showcase running live between a mobile tablet and desktop client without noticeable jitter.",
+      "The blur glassmorphism effect hits different on OLED panels when combined with deep subtle border highlights.",
+      "Exploring cyberpunk fashion and futuristic concept art with geometric high-collar silhouettes and integrated luminescent fiber optics.",
+      "Thirtieth Ripple milestone reached today! Thank you to everyone who supported this vision from the very first mockups to this live release."
+    ];
+
+    const postImages = [
+      "https://images.unsplash.com/photo-1518770660439-4636190af475",
+      "",
+      "https://images.unsplash.com/photo-1542751371-adc38448a05e",
+      "",
+      "https://images.unsplash.com/photo-1511512578047-dfb367046420",
+      "",
+      "https://images.unsplash.com/photo-1550745165-9bc0b252726f",
+      "",
+      "https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd",
+      "",
+      "https://images.unsplash.com/photo-1563089145-599997674d42",
+      "",
+      "https://images.unsplash.com/photo-1508739773434-c26b3d09e071",
+      "",
+      "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5"
+    ];
+
+    const authors = [
+      { name: "Aria Silva", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb" },
+      { name: "Kaelen Vance", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d" },
+      { name: "Maya Lin", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330" },
+      { name: "Zayn Ray", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e" },
+      { name: "Elena Rostova", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9" },
+      { name: "Kenji Sato", avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6" }
+    ];
+
+    let postRegistry = [];
+
+    function formatTextWith20WordLimit(fullText, postId) {
+      const words = fullText.split(' ');
+      if (words.length <= 20) {
+        return `<span>${fullText}</span>`;
+      }
+      const visiblePart = words.slice(0, 20).join(' ');
+      const hiddenPart = words.slice(20).join(' ');
+      return `
+        <span>${visiblePart}</span>
+        <span class="read-more-dots">...</span>
+        <span class="read-more-trigger" onclick="expandPostText(this, ${postId})">Read more</span>
+        <span class="read-more-hidden" style="display: none;"> ${hiddenPart}</span>
+      `;
+    }
+
+    function expandPostText(triggerBtn, postId) {
+      const parent = triggerBtn.parentElement;
+      const dots = parent.querySelector('.read-more-dots');
+      const hiddenSpan = parent.querySelector('.read-more-hidden');
+      if (dots) dots.style.display = 'none';
+      if (hiddenSpan) hiddenSpan.style.display = 'inline';
+      triggerBtn.style.display = 'none';
+    }
+
+    const rippleContainer = document.getElementById('ripplePostsContainer');
+    let generatedPostsHTML = '';
+
+    for (let i = 0; i < 30; i++) {
+      const author = authors[i % authors.length];
+      const rawImage = postImages[i % postImages.length];
+      const hasImage = rawImage !== '';
+      const imgUrl = hasImage ? (rawImage + '?auto=format&fit=crop&w=700&q=80') : '';
+      const avatarUrl = author.avatar + '?auto=format&fit=crop&w=120&h=120&q=80';
+      const text = rawPostTexts[i];
+      const formattedBody = formatTextWith20WordLimit(text, i);
+      const likesCount = (120 + i * 14);
+      const commentsCount = (18 + i * 4);
+      const sharesCount = (6 + i * 2);
+
+      postRegistry.push({
+        id: i,
+        author: author.name,
+        avatar: avatarUrl,
+        time: `${(i + 1) * 3}m ago`,
+        fullText: text,
+        imgUrl: imgUrl,
+        hasImage: hasImage,
+        likes: likesCount,
+        comments: commentsCount,
+        shares: sharesCount,
+        isLiked: false,
+        isDisliked: false,
+        commentsList: [
+          { name: "Maya Lin", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=120&h=120&q=80", text: "This is deeply insightful! The micro-animations make it shine.", time: "12m ago", likes: 4 },
+          { name: "Zayn Ray", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&h=120&q=80", text: "Loving this flow! Can't wait for the next update.", time: "5m ago", likes: 2 }
+        ]
+      });
+
+      generatedPostsHTML += `
+        <article class="ripple-post" id="post-node-${i}">
+          <div class="post-header">
+            <div class="post-author">
+              <img src="${avatarUrl}" class="author-avatar" alt="Author">
+              <div class="author-meta">
+                <h4>${author.name}</h4>
+                <span>${(i + 1) * 3}m ago • Global Ripple</span>
+              </div>
+            </div>
+          </div>
+          <div class="post-body">
+            ${formattedBody}
+            ${hasImage ? `<img src="${imgUrl}" class="post-img-cover" onclick="openPostDetail(${i})" loading="lazy" alt="Visual">` : ''}
+          </div>
+          <div class="post-metrics-row">
+            <span id="metric-likes-${i}">${likesCount} likes</span>
+            <span>
+              <span id="metric-comments-${i}">${commentsCount}</span> comments • ${sharesCount} shares
+            </span>
+          </div>
+          <div class="post-actions">
+            <div class="action-icon-group">
+              <div class="pure-action-btn like-btn" id="like-btn-${i}" onclick="toggleLikeOnly(${i})" title="Like">
+                <svg class="custom-icon" style="width: 19px; height: 19px;" viewBox="0 0 24 24">
+                  <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                </svg>
+              </div>
+              <div class="pure-action-btn dislike-btn" id="dislike-btn-${i}" onclick="toggleDislikeOnly(${i})" title="Dislike">
+                <svg class="custom-icon" style="width: 19px; height: 19px;" viewBox="0 0 24 24">
+                  <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/>
+                </svg>
+              </div>
+            </div>
+
+            <div class="pure-action-btn" onclick="openPostDetail(${i})" title="Comment">
+              <svg class="custom-icon" style="width: 19px; height: 19px;" viewBox="0 0 24 24">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+            </div>
+
+            <div class="pure-action-btn" onclick="handleShareAction(${i})" title="Share">
+              <svg class="custom-icon" style="width: 20px; height: 20px;" viewBox="0 0 24 24">
+                <path d="M4 14v-2a7 7 0 0 1 7-7h8" stroke-width="2.2"/>
+                <polyline points="15 2 20 7 15 12" stroke-width="2.2"/>
+              </svg>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+    rippleContainer.innerHTML = generatedPostsHTML;
+
+    function toggleLikeOnly(postId) {
+      const post = postRegistry[postId];
+      const likeBtn = document.getElementById(`like-btn-${postId}`);
+      const dislikeBtn = document.getElementById(`dislike-btn-${postId}`);
+      const metricEl = document.getElementById(`metric-likes-${postId}`);
+
+      if (post.isLiked) {
+        post.isLiked = false;
+        post.likes--;
+        likeBtn.classList.remove('liked');
+      } else {
+        post.isLiked = true;
+        post.likes++;
+        likeBtn.classList.add('liked');
+        likeBtn.classList.add('anim-pop');
+        setTimeout(() => likeBtn.classList.remove('anim-pop'), 350);
+
+        if (post.isDisliked) {
+          post.isDisliked = false;
+          dislikeBtn.classList.remove('disliked');
+        }
+      }
+      if (metricEl) metricEl.innerText = `${post.likes} likes`;
+    }
+
+    function toggleDislikeOnly(postId) {
+      const post = postRegistry[postId];
+      const likeBtn = document.getElementById(`like-btn-${postId}`);
+      const dislikeBtn = document.getElementById(`dislike-btn-${postId}`);
+      const metricEl = document.getElementById(`metric-likes-${postId}`);
+
+      if (post.isDisliked) {
+        post.isDisliked = false;
+        dislikeBtn.classList.remove('disliked');
+      } else {
+        post.isDisliked = true;
+        dislikeBtn.classList.add('disliked');
+        dislikeBtn.classList.add('anim-pop');
+        setTimeout(() => dislikeBtn.classList.remove('anim-pop'), 350);
+
+        if (post.isLiked) {
+          post.isLiked = false;
+          post.likes--;
+          likeBtn.classList.remove('liked');
+          if (metricEl) metricEl.innerText = `${post.likes} likes`;
+        }
+      }
+    }
+
+    let activeDetailPostId = null;
+
+    function openPostDetail(postId) {
+      activeDetailPostId = postId;
+      const post = postRegistry[postId];
+
+      detailPostContainer.innerHTML = `
+        <div class="post-header">
+          <div class="post-author">
+            <img src="${post.avatar}" class="author-avatar" alt="Author">
+            <div class="author-meta">
+              <h4>${post.author}</h4>
+              <span>${post.time} • Global Ripple</span>
+            </div>
+          </div>
+        </div>
+        <div class="post-body">
+          <p>${post.fullText}</p>
+          ${post.hasImage ? `<img src="${post.imgUrl}" class="post-img-cover" style="cursor:default;" alt="Visual">` : ''}
+        </div>
+        <div class="post-metrics-row">
+          <span>${post.likes} likes</span>
+          <span>${post.comments} comments • ${post.shares} shares</span>
+        </div>
+      `;
+
+      renderDetailComments(post);
+
+      history.pushState({ view: 'post-detail', id: postId }, '');
+      postDetailView.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function renderDetailComments(post) {
+      let commentsHTML = '';
+      post.commentsList.forEach((c) => {
+        commentsHTML += `
+          <div class="comment-item">
+            <img src="${c.avatar}" class="comment-avatar" alt="User">
+            <div class="comment-bubble-wrap">
+              <div class="comment-bubble">
+                <div class="comment-author-name">${c.name}</div>
+                <div class="comment-text-body">${c.text}</div>
+              </div>
+              <div class="comment-micro-actions">
+                <span>${c.time}</span>
+                <span class="comment-action-link" onclick="toggleCommentLike(this)">Like</span>
+                <span class="comment-action-link" onclick="toggleCommentDislike(this)">Dislike</span>
+                <span class="comment-action-link">Reply</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      detailCommentsStream.innerHTML = commentsHTML;
+    }
+
+    function toggleCommentLike(link) {
+      const parent = link.parentElement;
+      const dislikeLink = parent.children[2];
+      if (link.classList.contains('liked')) {
+        link.classList.remove('liked');
+      } else {
+        link.classList.add('liked');
+        dislikeLink.classList.remove('disliked');
+      }
+    }
+
+    function toggleCommentDislike(link) {
+      const parent = link.parentElement;
+      const likeLink = parent.children[1];
+      if (link.classList.contains('disliked')) {
+        link.classList.remove('disliked');
+      } else {
+        link.classList.add('disliked');
+        likeLink.classList.remove('liked');
+      }
+    }
+
+    function closePostDetail() {
+      if (history.state && history.state.view === 'post-detail') {
+        history.back();
+      } else {
+        postDetailView.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    }
+
+    window.addEventListener('popstate', (e) => {
+      if (!e.state || e.state.view !== 'post-detail') {
+        postDetailView.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    });
+
+    function submitNewComment() {
+      const text = newCommentInput.value.trim();
+      if (!text || activeDetailPostId === null) return;
+
+      const post = postRegistry[activeDetailPostId];
+      post.commentsList.push({
+        name: "Alex Vance",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80",
+        text: text,
+        time: "Just now",
+        likes: 0
+      });
+      post.comments++;
+
+      const metricEl = document.getElementById(`metric-comments-${activeDetailPostId}`);
+      if (metricEl) metricEl.innerText = post.comments;
+
+      renderDetailComments(post);
+      newCommentInput.value = '';
+    }
+
+    newCommentInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') submitNewComment();
+    });
+
+    function handleShareAction(postId) {
+      if (navigator.share) {
+        navigator.share({
+          title: 'BLICORA Ripple',
+          text: postRegistry[postId].fullText.substring(0, 50) + '...',
+          url: window.location.href
+        }).catch(() => {});
+      } else {
+        alert('Share link copied to clipboard!');
+      }
+    }
+
+    function publishNewRipple() {
+      const text = newRippleTextInput.value.trim();
+      if (!text) return;
+
+      const newId = postRegistry.length;
+      postRegistry.unshift({
+        id: newId,
+        author: "Alex Vance",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80",
+        time: "Just now",
+        fullText: text,
+        imgUrl: "",
+        hasImage: false,
+        likes: 1,
+        comments: 0,
+        shares: 0,
+        isLiked: true,
+        isDisliked: false,
+        commentsList: []
+      });
+
+      const formattedBody = formatTextWith20WordLimit(text, newId);
+      const newArticle = document.createElement('article');
+      newArticle.className = 'ripple-post';
+      newArticle.id = `post-node-${newId}`;
+      newArticle.innerHTML = `
+        <div class="post-header">
+          <div class="post-author">
+            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80" class="author-avatar" alt="Author">
+            <div class="author-meta">
+              <h4>Alex Vance</h4>
+              <span>Just now • Global Ripple</span>
+            </div>
+          </div>
+        </div>
+        <div class="post-body">
+          ${formattedBody}
+        </div>
+        <div class="post-metrics-row">
+          <span id="metric-likes-${newId}">1 likes</span>
+          <span><span id="metric-comments-${newId}">0</span> comments • 0 shares</span>
+        </div>
+        <div class="post-actions">
+          <div class="action-icon-group">
+            <div class="pure-action-btn like-btn liked" id="like-btn-${newId}" onclick="toggleLikeOnly(${newId})" title="Like">
+              <svg class="custom-icon" style="width: 19px; height: 19px; fill: #eab308; stroke: #eab308;" viewBox="0 0 24 24">
+                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+              </svg>
+            </div>
+            <div class="pure-action-btn dislike-btn" id="dislike-btn-${newId}" onclick="toggleDislikeOnly(${newId})" title="Dislike">
+              <svg class="custom-icon" style="width: 19px; height: 19px;" viewBox="0 0 24 24">
+                <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="pure-action-btn" onclick="openPostDetail(${newId})" title="Comment">
+            <svg class="custom-icon" style="width: 19px; height: 19px;" viewBox="0 0 24 24">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+          </div>
+
+          <div class="pure-action-btn" onclick="handleShareAction(${newId})" title="Share">
+            <svg class="custom-icon" style="width: 20px; height: 20px;" viewBox="0 0 24 24">
+              <path d="M4 14v-2a7 7 0 0 1 7-7h8" stroke-width="2.2"/>
+              <polyline points="15 2 20 7 15 12" stroke-width="2.2"/>
+            </svg>
+          </div>
+        </div>
+      `;
+
+      rippleContainer.prepend(newArticle);
+      newRippleTextInput.value = '';
+      closeAllModals();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    const typePhrases = ["Find Your Topic...", "Discover Ripples...", "Explore Clash Arenas...", "Ask Aura Agent..."];
+    let phraseIdx = 0;
+    let charIdx = 0;
+    let isDeleting = false;
+    const typewriterEl = document.getElementById('rippleTypewriterInput');
+
+    function runTypewriter() {
+      const currentPhrase = typePhrases[phraseIdx];
+      if (isDeleting) {
+        typewriterEl.placeholder = currentPhrase.substring(0, charIdx - 1);
+        charIdx--;
+      } else {
+        typewriterEl.placeholder = currentPhrase.substring(0, charIdx + 1);
+        charIdx++;
+      }
+
+      let speed = isDeleting ? 35 : 75;
+
+      if (!isDeleting && charIdx === currentPhrase.length) {
+        speed = 1800;
+        isDeleting = true;
+      } else if (isDeleting && charIdx === 0) {
+        isDeleting = false;
+        phraseIdx = (phraseIdx + 1) % typePhrases.length;
+        speed = 400;
+      }
+
+      setTimeout(runTypewriter, speed);
+    }
+    runTypewriter();
+  </script>
+</body>
+</html>

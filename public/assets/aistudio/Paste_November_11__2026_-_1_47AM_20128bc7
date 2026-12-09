@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark-night">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BLICORA - Blip Messenger</title>
+  <style>
+    :root {
+      --transition-fluid: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      --nav-height: 56px;
+      --header-height: 52px;
+      --search-height: 44px;
+    }
+
+    /* রাতে পড়ার উপযোগী আরামদায়ক ডিপ ডার্ক থিম */
+    [data-theme="dark-night"] {
+      --bg-primary: #0b0f19;
+      --bg-surface: #111827;
+      --bg-glass: rgba(17, 24, 39, 0.94);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent-blip: #10b981;
+      --bubble-user: #059669;
+      --bubble-bot: #1f2937;
+      --input-bg: rgba(255, 255, 255, 0.06);
+      --badge-text: #052e16;
+    }
+
+    /* ক্লিন ও ক্রিস্প লাইট থিম */
+    [data-theme="light-clean"] {
+      --bg-primary: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-glass: rgba(255, 255, 255, 0.95);
+      --border-subtle: rgba(0, 0, 0, 0.08);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-blip: #059669;
+      --bubble-user: #10b981;
+      --bubble-bot: #f1f5f9;
+      --input-bg: rgba(0, 0, 0, 0.04);
+      --badge-text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .app-viewport {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background: var(--bg-primary);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.4);
+      overflow-x: hidden;
+    }
+
+    header.fixed-main-header {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      height: var(--header-height);
+      z-index: 150;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: var(--bg-glass);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+    }
+
+    .brand-logo {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(115deg, var(--text-main) 10%, var(--accent-blip) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-decoration: none;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-action-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-main);
+      text-decoration: none;
+      transition: var(--transition-fluid);
+    }
+
+    .icon-action-btn:active {
+      transform: scale(0.92);
+      border-color: var(--accent-blip);
+    }
+
+    .search-collapsible-bar {
+      position: fixed;
+      top: var(--header-height);
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: 100%;
+      max-width: 480px;
+      height: var(--search-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      z-index: 140;
+      transition: var(--transition-fluid);
+      opacity: 1;
+    }
+
+    .search-collapsible-bar.hidden {
+      transform: translateX(-50%) translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .typewriter-search-box {
+      width: 100%;
+      height: 34px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 17px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 10px;
+    }
+
+    .typewriter-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-size: 13px;
+      width: 100%;
+      user-select: auto;
+    }
+
+    main.viewport-content {
+      flex: 1;
+      padding-top: calc(var(--header-height) + var(--search-height) + 12px);
+      padding-bottom: calc(var(--nav-height) + 24px);
+      padding-left: 12px;
+      padding-right: 12px;
+      min-height: 100vh;
+    }
+
+    /* চ্যাট লিস্ট */
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 11px 14px;
+      cursor: pointer;
+      transition: var(--transition-fluid);
+    }
+
+    .chat-item:active {
+      transform: scale(0.98);
+      border-color: var(--accent-blip);
+    }
+
+    .chat-avatar-wrap {
+      position: relative;
+    }
+
+    .chat-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      object-fit: cover;
+    }
+
+    .chat-status {
+      position: absolute;
+      bottom: -1px;
+      right: -1px;
+      width: 11px;
+      height: 11px;
+      background: var(--accent-blip);
+      border: 2px solid var(--bg-surface);
+      border-radius: 50%;
+    }
+
+    .chat-content {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .chat-top-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .chat-top-line h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .chat-top-line span {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .chat-sub-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chat-sub-line p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 230px;
+      line-height: 1.4;
+    }
+
+    .unread-badge {
+      background: var(--accent-blip);
+      color: var(--badge-text);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    /* ভাসমান নিউ চ্যাট বাটন */
+    .chat-floating-action-btn {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 24px);
+      right: calc(50% - 215px);
+      width: 46px;
+      height: 46px;
+      background: var(--accent-blip);
+      color: var(--badge-text);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.4);
+      z-index: 130;
+      transition: var(--transition-fluid);
+    }
+
+    .chat-floating-action-btn:active {
+      transform: scale(0.92);
+    }
+
+    @media (max-width: 480px) {
+      .chat-floating-action-btn {
+        right: 18px;
+      }
+    }
+
+    /* রিডিং ফ্রেন্ডলি চ্যাটরুম */
+    .conversation-room {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg-primary);
+      z-index: 500;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .conversation-room.open {
+      display: flex;
+    }
+
+    .convo-inner-wrapper {
+      width: 100%;
+      max-width: 480px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-primary);
+      position: relative;
+    }
+
+    .whatsapp-header {
+      height: var(--header-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      flex-shrink: 0;
+    }
+
+    .whatsapp-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .whatsapp-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .whatsapp-header-info h4 {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .whatsapp-header-info span {
+      font-size: 10.5px;
+      color: var(--accent-blip);
+      display: block;
+    }
+
+    .whatsapp-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .whatsapp-header-actions .icon-btn {
+      cursor: pointer;
+    }
+
+    .convo-messages {
+      flex: 1;
+      padding: 16px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-bubble {
+      max-width: 80%;
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      word-wrap: break-word;
+    }
+
+    .chat-bubble.user {
+      align-self: flex-end;
+      background: var(--bubble-user);
+      color: #ffffff;
+      border-bottom-right-radius: 3px;
+    }
+
+    .chat-bubble.bot {
+      align-self: flex-start;
+      background: var(--bubble-bot);
+      color: var(--text-main);
+      border-bottom-left-radius: 3px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .chat-bubble .msg-time {
+      font-size: 9.5px;
+      align-self: flex-end;
+      opacity: 0.75;
+      margin-top: 1px;
+    }
+
+    .chat-input-bar {
+      padding: 8px 12px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .chat-input-field {
+      flex: 1;
+      height: 38px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 19px;
+      padding: 0 14px;
+      font-size: 13.5px;
+      outline: none;
+      color: var(--text-main);
+      user-select: auto;
+    }
+
+    .whatsapp-send-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent-blip);
+      border: none;
+      color: var(--badge-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-fluid);
+    }
+
+    .whatsapp-send-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* থিম সিলেক্টর মডাল */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      z-index: 350;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+    }
+
+    .modal-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .theme-selection-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .theme-card-option {
+      border: 1px solid var(--border-subtle);
+      padding: 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: var(--transition-fluid);
+      background: var(--input-bg);
+    }
+
+    .theme-card-option.active-theme {
+      border: 2px solid var(--accent-blip);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .theme-indicator-circle {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+    }
+
+    /* বটম নেভিগেশন */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: calc(100% - 20px);
+      max-width: 456px;
+      height: var(--nav-height);
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 4px;
+      z-index: 140;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      transition: var(--transition-fluid);
+    }
+
+    nav.bottom-nav.hidden {
+      transform: translateX(-50%) translateY(calc(100% + 30px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      flex: 1;
+      height: 100%;
+      cursor: pointer;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: var(--transition-fluid);
+    }
+
+    .nav-item .nav-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .nav-item.active {
+      color: var(--accent-blip);
+    }
+
+    .nav-center-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+
+    .center-plus-btn {
+      position: absolute;
+      top: -4px;
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--accent-blip) 0%, #059669 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid var(--bg-primary);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+      cursor: pointer;
+      transition: var(--transition-fluid);
+    }
+
+    .center-plus-btn:active {
+      transform: scale(0.9) rotate(45deg);
+    }
+
+    .custom-icon {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-viewport">
+
+    <!-- Header -->
+    <header class="fixed-main-header">
+      <a href="../ripple/index.html" class="brand-logo">BLICORA</a>
+      <div class="header-actions">
+        <!-- কুইক থিম টগল বাটন -->
+        <div class="icon-action-btn" id="openThemeBtn" title="Change Theme">
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </div>
+        <a href="../accounts/index.html" class="icon-action-btn" title="Accounts">
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4.2" />
+            <path d="M4.5 20c0-3.6 3.4-6.2 7.5-6.2s7.5 2.6 7.5 6.2" />
+          </svg>
+        </a>
+        <div class="icon-action-btn" id="openMenuBtn" title="Menu">
+          <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+            <line x1="4" y1="6" x2="20" y2="6" stroke-width="2.2" />
+            <line x1="9" y1="12" x2="20" y2="12" stroke-width="2.2" />
+            <line x1="4" y1="18" x2="16" y2="18" stroke-width="2.2" />
+          </svg>
+        </div>
+      </div>
+    </header>
+
+    <!-- Collapsible Search Bar -->
+    <div class="search-collapsible-bar" id="searchCollapsibleBar">
+      <div class="typewriter-search-box">
+        <svg class="custom-icon" style="width: 16px; height: 16px; stroke: var(--text-muted);" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.5" y1="16.5" x2="21" y2="21" stroke-width="2.2" />
+        </svg>
+        <input type="text" class="typewriter-input" id="blipSearchInput" placeholder="Search chats or messages...">
+      </div>
+    </div>
+
+    <!-- Main Viewport Content -->
+    <main class="viewport-content" id="mainViewport">
+      <div class="chat-list" id="chatListContainer"></div>
+
+      <!-- Quick Floating compose chat button -->
+      <div class="chat-floating-action-btn" id="floatingComposeBtn" title="New Chat">
+        <svg class="custom-icon" style="width: 20px; height: 20px; stroke: currentColor;" viewBox="0 0 24 24">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+        </svg>
+      </div>
+    </main>
+
+    <!-- WhatsApp-style Conversation Room -->
+    <div class="conversation-room" id="conversationRoom">
+      <div class="convo-inner-wrapper">
+        <div class="whatsapp-header">
+          <div class="whatsapp-header-left">
+            <div class="icon-action-btn" onclick="closeChat()" style="border:none; width:30px; height:30px;">←</div>
+            <img src="" id="convoAvatar" class="whatsapp-avatar" alt="Avatar">
+            <div class="whatsapp-header-info">
+              <h4 id="convoName">Contact</h4>
+              <span id="convoStatus">online</span>
+            </div>
+          </div>
+          <div class="whatsapp-header-actions">
+            <div class="icon-btn" onclick="alert('Starting encrypted Blip Video Call...')" title="Video Call">
+              <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+                <path d="M23 7l-7 5 7 5V7z" />
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+              </svg>
+            </div>
+            <div class="icon-btn" onclick="alert('Calling via Blip Neural Lossless Audio...')" title="Voice Call">
+              <svg class="custom-icon" style="width: 18px; height: 18px;" viewBox="0 0 24 24">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="convo-messages" id="convoMessages"></div>
+
+        <div class="chat-input-bar">
+          <input type="text" class="chat-input-field" id="directChatInput" placeholder="Message..." autocomplete="off">
+          <button class="whatsapp-send-btn" onclick="sendDirectMessage()">
+            <svg class="custom-icon" style="width: 16px; height: 16px; stroke: currentColor;" viewBox="0 0 24 24">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Theme Modal (শুধুমাত্র ২টা থিম) -->
+    <div class="modal-overlay" id="themeModal">
+      <div class="modal-panel">
+        <div class="modal-title-row">
+          <h3>Display & Reading Mood</h3>
+          <div class="icon-action-btn" id="closeThemeBtn">✕</div>
+        </div>
+
+        <div class="theme-selection-grid">
+          <!-- ক্লিন ডার্ক (রাতে পড়ার জন্য) -->
+          <div class="theme-card-option" data-theme-val="dark-night" onclick="setAppTheme('dark-night')">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="theme-indicator-circle" style="background: #0b0f19; border: 1px solid rgba(255,255,255,0.2);"></div>
+              <span>Clean Dark</span>
+            </div>
+            <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">Eye-comfort night reading</span>
+          </div>
+
+          <!-- ক্লিন লাইট -->
+          <div class="theme-card-option" data-theme-val="light-clean" onclick="setAppTheme('light-clean')">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="theme-indicator-circle" style="background: #ffffff; border: 1px solid #cbd5e1;"></div>
+              <span>Clean Light</span>
+            </div>
+            <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">Crisp daytime reading</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side Menu Drawer -->
+    <div class="modal-overlay" id="sideDrawer">
+      <div class="modal-panel">
+        <div class="modal-title-row">
+          <h3>BLICORA Menu</h3>
+          <div class="icon-action-btn" id="closeDrawerBtn">✕</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <a href="../ripple/index.html" style="padding: 10px; background: var(--input-bg); border-radius: 10px; text-decoration: none; color: inherit;">Ripple Feed</a>
+          <a href="index.html" style="padding: 10px; background: rgba(16,185,129,0.12); border-radius: 10px; text-decoration: none; color: var(--accent-blip); font-weight: 600;">Blip Messenger</a>
+          <a href="../clash/index.html" style="padding: 10px; background: var(--input-bg); border-radius: 10px; text-decoration: none; color: inherit;">Clash Gaming</a>
+          <a href="../aura/index.html" style="padding: 10px; background: var(--input-bg); border-radius: 10px; text-decoration: none; color: inherit;">Aura AI Agent</a>
+          <a href="../accounts/index.html" style="padding: 10px; background: var(--input-bg); border-radius: 10px; text-decoration: none; color: inherit;">Accounts & Profile</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" id="bottomNav">
+      <a href="../ripple/index.html" class="nav-item">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="14" rx="3" />
+          <line x1="7" y1="8" x2="17" y2="8" />
+          <line x1="7" y1="12" x2="13" y2="12" />
+          <path d="M7 21h10" />
+        </svg>
+        <span class="nav-label">Ripple</span>
+      </a>
+
+      <a href="index.html" class="nav-item active">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M21 12c0 4.4-3.6 8-8 8-1.5 0-2.9-.4-4.2-1.1L3 21l2.1-5.8C4.4 14 4 13 4 12c0-4.4 3.6-8 8-8s9 3.6 9 8z" />
+          <circle cx="9" cy="12" r="1.2" fill="currentColor"/>
+          <circle cx="13" cy="12" r="1.2" fill="currentColor"/>
+          <circle cx="17" cy="12" r="1.2" fill="currentColor"/>
+        </svg>
+        <span class="nav-label">Blip</span>
+      </a>
+
+      <div class="nav-center-wrapper">
+        <div class="center-plus-btn" id="openComposeModalBtn" title="New Message">
+          <svg style="width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round;" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </div>
+      </div>
+
+      <a href="../clash/index.html" class="nav-item">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M14.5 4l5.5 5.5-8 8-3-1-1-3 6.5-9.5z" />
+          <path d="M9.5 4L4 9.5l8 8 3-1 1-3L9.5 4z" />
+          <line x1="12" y1="12" x2="12" y2="20" stroke-width="2.2" />
+        </svg>
+        <span class="nav-label">Clash</span>
+      </a>
+
+      <a href="../aura/index.html" class="nav-item">
+        <svg class="custom-icon" viewBox="0 0 24 24">
+          <path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z" />
+          <circle cx="19" cy="19" r="2" />
+          <circle cx="5" cy="19" r="1" />
+        </svg>
+        <span class="nav-label">Aura</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    /* Theme Management (Clean Light & Night Dark) */
+    let savedTheme = localStorage.getItem('blicora_theme');
+    // যদি আগের কোনো পুরনো থিম থাকে তবে ডিফল্ট হিসেবে 'dark-night' সেট করবে
+    if (savedTheme !== 'light-clean' && savedTheme !== 'dark-night') {
+      savedTheme = 'dark-night';
+    }
+    applyThemeUI(savedTheme);
+
+    function applyThemeUI(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      localStorage.setItem('blicora_theme', themeName);
+      document.querySelectorAll('.theme-card-option').forEach(card => {
+        if (card.getAttribute('data-theme-val') === themeName) {
+          card.classList.add('active-theme');
+        } else {
+          card.classList.remove('active-theme');
+        }
+      });
+    }
+
+    function setAppTheme(themeName) {
+      applyThemeUI(themeName);
+      closeAllModals();
+    }
+
+    const themeModal = document.getElementById('themeModal');
+    const sideDrawer = document.getElementById('sideDrawer');
+    const searchCollapsibleBar = document.getElementById('searchCollapsibleBar');
+    const bottomNav = document.getElementById('bottomNav');
+    const conversationRoom = document.getElementById('conversationRoom');
+    const convoMessages = document.getElementById('convoMessages');
+    const directChatInput = document.getElementById('directChatInput');
+    const chatListContainer = document.getElementById('chatListContainer');
+    const blipSearchInput = document.getElementById('blipSearchInput');
+
+    document.getElementById('openThemeBtn').addEventListener('click', () => themeModal.classList.add('open'));
+    document.getElementById('closeThemeBtn').addEventListener('click', () => themeModal.classList.remove('open'));
+    document.getElementById('openMenuBtn').addEventListener('click', () => sideDrawer.classList.add('open'));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => sideDrawer.classList.remove('open'));
+    document.getElementById('openComposeModalBtn').addEventListener('click', () => blipSearchInput.focus());
+    document.getElementById('floatingComposeBtn').addEventListener('click', () => blipSearchInput.focus());
+
+    function closeAllModals() {
+      themeModal.classList.remove('open');
+      sideDrawer.classList.remove('open');
+    }
+
+    window.addEventListener('click', (e) => {
+      if (e.target === themeModal) themeModal.classList.remove('open');
+      if (e.target === sideDrawer) sideDrawer.classList.remove('open');
+    });
+
+    /* Fluid Scroll Bar Hide/Show */
+    let lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
+    window.addEventListener('scroll', () => {
+      const currentScrollY = window.pageYOffset || document.documentElement.scrollTop;
+      const diff = currentScrollY - lastScrollY;
+
+      if (currentScrollY <= 15) {
+        searchCollapsibleBar.classList.remove('hidden');
+        bottomNav.classList.remove('hidden');
+      } else if (diff > 6) {
+        searchCollapsibleBar.classList.add('hidden');
+        bottomNav.classList.add('hidden');
+      } else if (diff < -6) {
+        searchCollapsibleBar.classList.remove('hidden');
+        bottomNav.classList.remove('hidden');
+      }
+      lastScrollY = currentScrollY;
+    }, { passive: true });
+
+    /* Sample Contacts & Reading Chat History */
+    let chatContacts = [
+      {
+        id: 0,
+        name: "Maya Lin",
+        avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
+        msg: "The night reading contrast is so comfortable!",
+        time: "Just now",
+        unread: 2,
+        history: [
+          { sender: 'bot', text: 'Hey Alex! Did you check out the new dark theme?', time: '10:15 AM' },
+          { sender: 'user', text: 'Yes, no glare at all. Perfect for reading in the dark.', time: '10:17 AM' },
+          { sender: 'bot', text: 'The night reading contrast is so comfortable!', time: '10:20 AM' }
+        ]
+      },
+      {
+        id: 1,
+        name: "Clash Squad Alpha",
+        avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e",
+        msg: "Match starting in 5 minutes! Jump in.",
+        time: "8m ago",
+        unread: 5,
+        history: [
+          { sender: 'bot', text: 'Squad Alpha is assembling for tournament duels.', time: '09:40 AM' },
+          { sender: 'bot', text: 'Match starting in 5 minutes! Jump in.', time: '09:45 AM' }
+        ]
+      },
+      {
+        id: 2,
+        name: "Zayn Ray",
+        avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde",
+        msg: "Can you send me the ripple link?",
+        time: "1h ago",
+        unread: 0,
+        history: [
+          { sender: 'bot', text: 'Can you send me the ripple link?', time: '08:30 AM' }
+        ]
+      },
+      {
+        id: 3,
+        name: "Elena Rostova",
+        avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9",
+        msg: "Aura AI solved the game bracket issue.",
+        time: "3h ago",
+        unread: 1,
+        history: [
+          { sender: 'bot', text: 'Aura AI solved the game bracket issue.', time: '06:12 AM' }
+        ]
+      },
+      {
+        id: 4,
+        name: "Kenji Sato",
+        avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6",
+        msg: "GG on that reflex match earlier!",
+        time: "Yesterday",
+        unread: 0,
+        history: [
+          { sender: 'bot', text: 'GG on that reflex match earlier!', time: 'Yesterday' }
+        ]
+      }
+    ];
+
+    let activeChatContact = null;
+
+    function renderChatList(filterQuery = '') {
+      let filtered = chatContacts.filter(c => 
+        c.name.toLowerCase().includes(filterQuery.toLowerCase()) || 
+        c.msg.toLowerCase().includes(filterQuery.toLowerCase())
+      );
+
+      let chatListHTML = '';
+      if (filtered.length === 0) {
+        chatListContainer.innerHTML = `<div style="text-align:center; padding: 40px 0; color: var(--text-muted); font-size:13px;">No conversations found.</div>`;
+        return;
+      }
+
+      filtered.forEach(contact => {
+        const fullAvatar = contact.avatar + '?auto=format&fit=crop&w=120&h=120&q=80';
+        chatListHTML += `
+          <div class="chat-item" onclick="openChat(${contact.id})">
+            <div class="chat-avatar-wrap">
+              <img src="${fullAvatar}" class="chat-avatar" alt="Avatar">
+              <div class="chat-status"></div>
+            </div>
+            <div class="chat-content">
+              <div class="chat-top-line">
+                <h4>${contact.name}</h4>
+                <span>${contact.time}</span>
+              </div>
+              <div class="chat-sub-line">
+                <p>${contact.msg}</p>
+                ${contact.unread > 0 ? `<span class="unread-badge">${contact.unread}</span>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      chatListContainer.innerHTML = chatListHTML;
+    }
+    renderChatList();
+
+    /* Realtime সার্চ ফিল্টার */
+    blipSearchInput.addEventListener('input', (e) => {
+      renderChatList(e.target.value);
+    });
+
+    /* চ্যাট ওপেন ও হ্যান্ডলিং */
+    function openChat(contactId) {
+      const contact = chatContacts.find(c => c.id === contactId);
+      if (!contact) return;
+      activeChatContact = contact;
+      contact.unread = 0;
+      renderChatList(blipSearchInput.value);
+
+      document.getElementById('convoName').innerText = contact.name;
+      document.getElementById('convoAvatar').src = contact.avatar + '?auto=format&fit=crop&w=120&h=120&q=80';
+      document.getElementById('convoStatus').innerText = 'online';
+
+      renderConvoMessages();
+
+      history.pushState({ view: 'chat-room', id: contactId }, '');
+      conversationRoom.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => convoMessages.scrollTop = convoMessages.scrollHeight, 50);
+    }
+
+    function renderConvoMessages() {
+      if (!activeChatContact) return;
+      let msgsHTML = '';
+      activeChatContact.history.forEach(m => {
+        msgsHTML += `
+          <div class="chat-bubble ${m.sender}">
+            ${m.text}
+            <span class="msg-time">${m.time} ${m.sender === 'user' ? '✓✓' : ''}</span>
+          </div>
+        `;
+      });
+      convoMessages.innerHTML = msgsHTML;
+    }
+
+    function closeChat() {
+      if (history.state && history.state.view === 'chat-room') {
+        history.back();
+      } else {
+        conversationRoom.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    }
+
+    window.addEventListener('popstate', (e) => {
+      if (!e.state || e.state.view !== 'chat-room') {
+        conversationRoom.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+    });
+
+    function sendDirectMessage() {
+      const text = directChatInput.value.trim();
+      if (!text || !activeChatContact) return;
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      activeChatContact.history.push({
+        sender: 'user',
+        text: text,
+        time: timeStr
+      });
+      activeChatContact.msg = text;
+      activeChatContact.time = "Just now";
+      directChatInput.value = '';
+      renderConvoMessages();
+      convoMessages.scrollTop = convoMessages.scrollHeight;
+
+      document.getElementById('convoStatus').innerText = 'typing...';
+
+      setTimeout(() => {
+        document.getElementById('convoStatus').innerText = 'online';
+        activeChatContact.history.push({
+          sender: 'bot',
+          text: `Got your message: "${text}". Enjoying the clean reading theme!`,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        activeChatContact.msg = `Got your message: "${text}"`;
+        renderConvoMessages();
+        renderChatList(blipSearchInput.value);
+        convoMessages.scrollTop = convoMessages.scrollHeight;
+      }, 1000);
+    }
+
+    directChatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendDirectMessage();
+    });
+  </script>
+</body>
+</html>
