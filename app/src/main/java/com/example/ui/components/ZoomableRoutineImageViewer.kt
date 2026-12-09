@@ -165,7 +165,7 @@ private fun ZoomableImageContainer(
                 )
             }
 
-            // Compact Top Bar (35% smaller)
+            // Medium Top Bar
             Surface(
                 color = Color(0xCC0F172A),
                 modifier = Modifier
@@ -175,21 +175,21 @@ private fun ZoomableImageContainer(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
-                        .padding(horizontal = 6.dp),
+                        .height(52.dp)
+                        .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(42.dp)
                             .testTag("zoom_viewer_back")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Close zoom viewer",
                             tint = Color.White,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
@@ -199,7 +199,7 @@ private fun ZoomableImageContainer(
                             style = MaterialTheme.typography.titleSmall.copy(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp
+                                fontSize = 15.5.sp
                             ),
                             maxLines = 1
                         )
@@ -207,7 +207,7 @@ private fun ZoomableImageContainer(
                             text = subtitle,
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = Color(0xFF94A3B8),
-                                fontSize = 9.5.sp
+                                fontSize = 11.sp
                             ),
                             maxLines = 1
                         )
@@ -221,9 +221,9 @@ private fun ZoomableImageContainer(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp
+                                fontSize = 11.sp
                             ),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
                 }

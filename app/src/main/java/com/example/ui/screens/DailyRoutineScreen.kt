@@ -146,7 +146,7 @@ fun DailyRoutineScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("daily_routine_screen")
     ) {
-        // 35% Smaller Top Header with Back Button returning to Three-Line Menu
+        // Medium Top Header with Back Button returning to Three-Line Menu
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -155,38 +155,38 @@ fun DailyRoutineScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("daily_routine_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back to Menu",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "দৈনিক রুটিন",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.sp
+                            fontSize = 16.5.sp
                         )
                     )
                     Text(
                         text = "প্রতিদিনের কাজ ও সময়সূচী (${sortedTasks.size}টি) • অফলাইন এলার্ট",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 9.5.sp
+                            fontSize = 11.sp
                         ),
                         maxLines = 1
                     )
@@ -194,21 +194,21 @@ fun DailyRoutineScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
                     TextButton(
                         onClick = { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.testTag("daily_routine_notif_perm_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.NotificationsActive,
                             contentDescription = "Enable Notification",
                             tint = AccentBlip,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "এলার্ট দিন",
                             color = AccentBlip,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
+                            fontSize = 11.5.sp
                         )
                     }
                 }

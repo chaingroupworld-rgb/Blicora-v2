@@ -556,7 +556,7 @@ fun RichNoteViewerScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("rich_note_viewer_screen")
     ) {
-        // 35% Smaller Header
+        // Medium Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -565,42 +565,42 @@ fun RichNoteViewerScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 4.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(42.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "নোট ভিউ",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 14.sp
+                        fontSize = 16.5.sp
                     ),
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(
                     onClick = onEdit,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("note_viewer_edit_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Edit Note",
                         tint = palette.accent,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -816,7 +816,7 @@ fun RichNoteEditorScreen(
             .imePadding()
             .testTag("rich_note_editor_screen")
     ) {
-        // 35% Smaller Top Bar
+        // Medium Top Bar
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -825,32 +825,32 @@ fun RichNoteEditorScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 4.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = { performSave(isAutoSave = true) },
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("note_editor_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back and Auto Save",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
                 Text(
                     text = if (initialNote == null) "নতুন নোট তৈরি হচ্ছে" else "নোট এডিট হচ্ছে",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 14.sp
+                        fontSize = 16.sp
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -858,14 +858,14 @@ fun RichNoteEditorScreen(
                 IconButton(
                     onClick = { performSave(isAutoSave = false) },
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("note_editor_save_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Save,
                         contentDescription = "Save Note",
                         tint = palette.accent,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }

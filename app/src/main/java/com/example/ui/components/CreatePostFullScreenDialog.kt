@@ -247,7 +247,7 @@ fun CreatePostFullScreenDialog(
                 .testTag("create_post_fullscreen_dialog")
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // 35% Smaller Full-screen Top Bar with Discard (Left) & Post/Publish (Right)
+                // Medium Full-screen Top Bar with Discard (Left) & Post/Publish (Right)
                 Surface(
                     color = palette.surface,
                     border = BorderStroke(1.dp, palette.border),
@@ -256,29 +256,29 @@ fun CreatePostFullScreenDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
-                            .padding(horizontal = 8.dp),
+                            .height(52.dp)
+                            .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         TextButton(
                             onClick = { showDiscardConfirm = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier.testTag("post_discard_btn")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Discard",
                                 tint = AccentClash,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "ডিসকার্ড",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     color = AccentClash,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
+                                    fontSize = 13.5.sp
                                 )
                             )
                         }
@@ -288,7 +288,7 @@ fun CreatePostFullScreenDialog(
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textMain,
-                                fontSize = 13.5.sp
+                                fontSize = 16.sp
                             )
                         )
 
@@ -308,21 +308,21 @@ fun CreatePostFullScreenDialog(
                                 }
                             },
                             enabled = canPublish,
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = palette.accent,
                                 contentColor = palette.onAccent
                             ),
                             modifier = Modifier
-                                .height(32.dp)
+                                .height(36.dp)
                                 .testTag("publish_post_btn")
                         ) {
                             Text(
                                 text = "পাবলিশ",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
+                                    fontSize = 13.5.sp
                                 )
                             )
                         }

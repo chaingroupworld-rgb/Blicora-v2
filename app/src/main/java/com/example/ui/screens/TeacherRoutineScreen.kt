@@ -105,7 +105,7 @@ fun TeacherRoutineScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("teacher_routine_screen")
     ) {
-        // 35% Smaller Top Header with Back Button
+        // Medium Top Header with Back Button
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -114,38 +114,38 @@ fun TeacherRoutineScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("teacher_routine_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back to Menu",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "টিচার্স রুটিন",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.sp
+                            fontSize = 16.5.sp
                         )
                     )
                     Text(
                         text = "শিক্ষকদের সাপ্তাহিক ক্লাস ও ল্যাব রুটিন (${filteredTeachers.size} জন)",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 9.5.sp
+                            fontSize = 11.sp
                         )
                     )
                 }

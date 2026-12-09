@@ -146,7 +146,7 @@ fun RoutineScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("class_routine_screen")
     ) {
-        // 35% Smaller Top Header with Back Button returning to Three-Line Menu
+        // Medium Top Header with Back Button returning to Three-Line Menu
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -155,27 +155,27 @@ fun RoutineScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onBack != null) {
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(42.dp)
                             .testTag("class_routine_back_btn")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back to Menu",
                             tint = palette.textMain,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                 } else {
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
@@ -184,14 +184,14 @@ fun RoutineScreen(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.sp
+                            fontSize = 16.5.sp
                         )
                     )
                     Text(
                         text = "$departmentName • ${semester}ম পর্ব",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.accent,
-                            fontSize = 9.5.sp
+                            fontSize = 11.sp
                         ),
                         maxLines = 1
                     )
@@ -200,21 +200,21 @@ fun RoutineScreen(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotifPermission) {
                     TextButton(
                         onClick = { notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.testTag("class_routine_notif_perm_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.NotificationsActive,
                             contentDescription = "Enable Notification",
                             tint = AccentBlip,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "৩০মি. এলার্ট",
                             color = AccentBlip,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
+                            fontSize = 11.5.sp
                         )
                     }
                 }

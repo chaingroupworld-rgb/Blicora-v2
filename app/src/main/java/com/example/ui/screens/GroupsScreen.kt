@@ -170,7 +170,7 @@ private fun GroupsHubPage(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("groups_hub_screen")
     ) {
-        // 35% Smaller Top Header with Back Button
+        // Medium Top Header with Back Button
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -179,38 +179,38 @@ private fun GroupsHubPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("groups_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back to Menu",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "গ্রুপ (Groups)",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.sp
+                            fontSize = 16.5.sp
                         )
                     )
                     Text(
                         text = "ডিপার্টমেন্ট ও ক্যাম্পাস কমিউনিটি গ্রুপ",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 9.5.sp
+                            fontSize = 11.sp
                         )
                     )
                 }
@@ -510,7 +510,7 @@ private fun CreateOwnGroupPage(
             .imePadding()
             .testTag("create_group_page")
     ) {
-        // 35% Smaller Header
+        // Medium Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -519,28 +519,28 @@ private fun CreateOwnGroupPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(42.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "Create Your Own Group",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 14.sp
+                        fontSize = 16.5.sp
                     )
                 )
             }
@@ -1114,7 +1114,7 @@ private fun GroupDetailPage(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("group_detail_screen")
     ) {
-        // 35% Smaller Top Header with Back Button
+        // Medium Top Header with Back Button
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -1123,30 +1123,30 @@ private fun GroupDetailPage(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("group_detail_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = group.name,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 14.sp
+                        fontSize = 16.5.sp
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

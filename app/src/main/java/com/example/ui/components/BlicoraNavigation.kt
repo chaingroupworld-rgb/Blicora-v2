@@ -91,8 +91,8 @@ fun BlicoraTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp)
-                .padding(horizontal = 10.dp),
+                .height(52.dp)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -100,9 +100,9 @@ fun BlicoraTopBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onLogoClick)
-                    .padding(horizontal = 3.dp, vertical = 2.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
                     .testTag("blicora_brand_logo")
             ) {
                 Image(
@@ -110,31 +110,31 @@ fun BlicoraTopBar(
                     contentDescription = "Blicora",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(22.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .border(1.dp, palette.border, RoundedCornerShape(7.dp))
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .border(1.dp, palette.border, RoundedCornerShape(8.dp))
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Blicora",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         color = palette.textMain,
-                        fontSize = 14.sp,
-                        letterSpacing = 0.1.sp
+                        fontSize = 18.sp,
+                        letterSpacing = 0.2.sp
                     )
                 )
             }
 
-            // Top Right 3 Compact Icons
+            // Top Right 3 Medium Action Icons
             Row(
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onNotificationsClick,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("top_notifications_btn")
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -142,12 +142,12 @@ fun BlicoraTopBar(
                             imageVector = Icons.Filled.Notifications,
                             contentDescription = "Notifications",
                             tint = palette.textMain,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                         if (unreadNotificationCount > 0) {
                             Box(
                                 modifier = Modifier
-                                    .size(7.dp)
+                                    .size(8.dp)
                                     .align(Alignment.TopEnd)
                                     .background(AccentClash, CircleShape)
                                     .border(1.dp, palette.surface, CircleShape)
@@ -159,28 +159,28 @@ fun BlicoraTopBar(
                 IconButton(
                     onClick = onAccountsClick,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("top_accounts_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Filled.AccountCircle,
                         contentDescription = "Account",
                         tint = palette.textMain,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(23.dp)
                     )
                 }
 
                 IconButton(
                     onClick = onMenuClick,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("top_menu_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Menu,
                         contentDescription = "Menu",
                         tint = palette.textMain,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(23.dp)
                     )
                 }
             }
@@ -207,19 +207,19 @@ fun BlicoraBottomNav(
     ) {
         Surface(
             color = palette.surface,
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(22.dp),
             border = BorderStroke(1.dp, palette.border),
-            shadowElevation = 6.dp,
+            shadowElevation = 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 5.dp)
-                .height(42.dp)
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+                .height(56.dp)
                 .testTag("blicora_bottom_nav")
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
@@ -242,11 +242,11 @@ fun BlicoraBottomNav(
                     onClick = { onTabSelected("blip") }
                 )
 
-                // Center Plus Action Button (35% smaller)
+                // Center Plus Action Button (Medium Size)
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
@@ -260,7 +260,7 @@ fun BlicoraBottomNav(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Quick Actions",
                         tint = Color.White,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
@@ -302,10 +302,10 @@ fun BlicoraNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(if (selected) activeColor.copy(alpha = 0.12f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 3.dp)
+            .padding(horizontal = 11.dp, vertical = 5.dp)
             .testTag("nav_item_$label")
     ) {
         Box {
@@ -313,25 +313,26 @@ fun BlicoraNavItem(
                 imageVector = if (selected) selectedIcon else unselectedIcon,
                 contentDescription = label,
                 tint = if (selected) activeColor else palette.textMuted,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(20.dp)
             )
             if (badgeCount > 0 && !selected) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .size(6.dp)
+                        .size(7.dp)
                         .clip(CircleShape)
                         .background(AccentBlip)
                 )
             }
         }
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 color = if (selected) activeColor else palette.textMuted,
-                fontSize = 8.5.sp,
-                lineHeight = 10.sp
+                fontSize = 10.5.sp,
+                lineHeight = 12.sp
             )
         )
     }

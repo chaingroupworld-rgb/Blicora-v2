@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.polycompanion.xpvviz"
+    applicationId = "com.raybil.blicora"
     minSdk = 23
     targetSdk = 36
     versionCode = 1

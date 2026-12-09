@@ -97,7 +97,7 @@ fun NotificationsScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("notifications_full_screen")
     ) {
-        // 35% Smaller Header
+        // Medium Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -106,59 +106,59 @@ fun NotificationsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("notifications_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "নোটিফিকেশন",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.sp
+                            fontSize = 16.5.sp
                         )
                     )
                     Text(
                         text = if (unreadCount > 0) "$unreadCount টি অপঠিত নোটিফিকেশন" else "সবগুলো পড়া হয়েছে",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 9.5.sp
+                            fontSize = 11.sp
                         )
                     )
                 }
                 if (unreadCount > 0) {
                     TextButton(
                         onClick = { viewModel.markAllNotificationsRead() },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier.testTag("mark_all_notifications_read_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Default.DoneAll,
                             contentDescription = "Mark all read",
                             tint = palette.accent,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "সব পঠিত",
                             color = palette.accent,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.5.sp
+                            fontSize = 12.sp
                         )
                     }
                 }

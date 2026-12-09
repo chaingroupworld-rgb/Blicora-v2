@@ -940,7 +940,7 @@ fun RipplePostDetailDialog(
                     .fillMaxSize()
                     .imePadding()
             ) {
-                // 35% Smaller Header
+                // Medium Header
                 Surface(
                     color = palette.surface,
                     border = BorderStroke(1.dp, palette.border),
@@ -949,40 +949,40 @@ fun RipplePostDetailDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
-                            .padding(horizontal = 6.dp),
+                            .height(52.dp)
+                            .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(
                             onClick = onDismiss,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(42.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
                                 tint = palette.textMain,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "পোস্ট ও মন্তব্য (${post.commentsList.size})",
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textMain,
-                                fontSize = 14.sp
+                                fontSize = 16.sp
                             ),
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(
                             onClick = onBookmarkPost,
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(42.dp)
                         ) {
                             Icon(
                                 imageVector = if (post.isBookmarked) Icons.Default.Bookmark else Icons.Outlined.BookmarkBorder,
                                 contentDescription = "Bookmark",
                                 tint = if (post.isBookmarked) AccentAmber else palette.textMuted,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }

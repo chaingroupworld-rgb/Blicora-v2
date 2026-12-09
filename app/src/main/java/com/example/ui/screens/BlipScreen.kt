@@ -855,7 +855,7 @@ fun ConversationRoomScreen(
                 .background(palette.background)
                 .imePadding()
         ) {
-            // 35% Smaller Conversation Header (Only header shown in personal chat)
+            // Medium Conversation Header (Only header shown in personal chat)
             Surface(
                 color = palette.surface,
                 border = BorderStroke(1.dp, palette.border),
@@ -864,21 +864,21 @@ fun ConversationRoomScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
-                        .padding(horizontal = 4.dp),
+                        .height(52.dp)
+                        .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = onBack,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(42.dp)
                             .testTag("chat_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = palette.textMain,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
 
@@ -888,13 +888,13 @@ fun ConversationRoomScreen(
                             contentDescription = contact.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(26.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
                         )
                         if (contact.isOnline) {
                             Box(
                                 modifier = Modifier
-                                    .size(8.dp)
+                                    .size(9.dp)
                                     .align(Alignment.BottomEnd)
                                     .background(AccentBlip, CircleShape)
                                     .border(1.5.dp, palette.surface, CircleShape)
@@ -902,7 +902,7 @@ fun ConversationRoomScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -910,7 +910,7 @@ fun ConversationRoomScreen(
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = palette.textMain,
-                                fontSize = 13.sp
+                                fontSize = 15.5.sp
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -919,7 +919,7 @@ fun ConversationRoomScreen(
                             text = if (isTyping) "টাইপ করছে..." else "${contact.role} • ${if (contact.isOnline) "অনলাইন" else "অফলাইন"}",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 color = if (isTyping || contact.isOnline) AccentBlip else palette.textMuted,
-                                fontSize = 9.5.sp
+                                fontSize = 11.sp
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -929,28 +929,28 @@ fun ConversationRoomScreen(
                     IconButton(
                         onClick = { launchPersonalCall(PersonalCallType.VOICE) },
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(40.dp)
                             .testTag("chat_voice_call_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Call,
                             contentDescription = "1-on-1 Voice Call",
                             tint = AccentBlip,
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
 
                     IconButton(
                         onClick = { launchPersonalCall(PersonalCallType.VIDEO) },
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(40.dp)
                             .testTag("chat_video_call_btn")
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Videocam,
                             contentDescription = "1-on-1 Video Call",
                             tint = AccentRipple,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }

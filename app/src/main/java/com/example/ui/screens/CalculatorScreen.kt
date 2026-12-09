@@ -141,7 +141,7 @@ fun CalculatorScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("calculator_screen")
     ) {
-        // 35% Smaller Header
+        // Medium Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -150,44 +150,44 @@ fun CalculatorScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("calculator_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "সাধারণ ক্যালকুলেটর",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = palette.textMain,
-                        fontSize = 14.sp
+                        fontSize = 16.5.sp
                     ),
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(
                     onClick = { showHistory = !showHistory },
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("calculator_history_toggle")
                 ) {
                     Icon(
                         imageVector = Icons.Default.History,
                         contentDescription = "হিসাবের ইতিহাস",
                         tint = if (showHistory) palette.accent else palette.textMuted,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }

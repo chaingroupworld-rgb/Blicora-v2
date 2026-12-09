@@ -231,7 +231,7 @@ fun ConverterScreen(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .testTag("converter_screen")
     ) {
-        // 35% Smaller Header
+        // Medium Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -240,38 +240,38 @@ fun ConverterScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("converter_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column {
                     Text(
                         text = "Converter",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.sp
+                            fontSize = 16.5.sp
                         )
                     )
                     Text(
                         text = "ফটো, অডিও এবং ভিডিও ফরম্যাট, সাইজ ও FPS কনভার্টার",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 9.5.sp
+                            fontSize = 11.sp
                         )
                     )
                 }

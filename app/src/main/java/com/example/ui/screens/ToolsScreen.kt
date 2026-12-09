@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Functions
 import androidx.compose.material.icons.filled.Transform
@@ -39,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AccentAura
 import com.example.ui.theme.AccentBlip
-import com.example.ui.theme.AccentNeon
 import com.example.ui.theme.AccentRipple
 import com.example.ui.theme.LocalBlicoraPalette
 import com.example.ui.viewmodel.PolyViewModel
@@ -65,7 +63,7 @@ fun ToolsScreen(
             .verticalScroll(rememberScrollState())
             .testTag("tools_full_screen")
     ) {
-        // 35% Smaller Header
+        // Medium Header
         Surface(
             color = palette.surface,
             border = BorderStroke(1.dp, palette.border),
@@ -74,45 +72,45 @@ fun ToolsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .padding(horizontal = 6.dp),
+                    .height(52.dp)
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(42.dp)
                         .testTag("tools_back_btn")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = palette.textMain,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Column {
                     Text(
                         text = "টুলস (Tools)",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = palette.textMain,
-                            fontSize = 14.sp
+                            fontSize = 16.5.sp
                         )
                     )
                     Text(
                         text = "প্রয়োজনীয় স্মার্ট ও একাডেমিক টুলস",
                         style = MaterialTheme.typography.labelSmall.copy(
                             color = palette.textMuted,
-                            fontSize = 9.5.sp
+                            fontSize = 11.sp
                         )
                     )
                 }
             }
         }
 
-        // Strict 4 Tools Grid: CGPA Calculator, সাধারণ ক্যালকুলেটর, AI, Converter
+        // 3 Tools Layout: CGPA Calculator, সাধারণ ক্যালকুলেটর, Converter
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -142,31 +140,16 @@ fun ToolsScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MenuShortcutCard(
-                    title = "AI",
-                    subtitle = "ChatGPT, Gemini, Claude ও আরও AI",
-                    icon = Icons.Default.AutoAwesome,
-                    accentColor = AccentNeon,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("tools_open_ai_hub"),
-                    onClick = { viewModel.openAcademicScreen("ai_hub") }
-                )
-                MenuShortcutCard(
-                    title = "Converter",
-                    subtitle = "ফটো, অডিও ও ভিডিও কনভার্টার",
-                    icon = Icons.Default.Transform,
-                    accentColor = AccentAura,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("tools_open_converter"),
-                    onClick = { viewModel.openAcademicScreen("converter") }
-                )
-            }
+            MenuShortcutCard(
+                title = "Converter",
+                subtitle = "ফটো, অডিও ও ভিডিও ফরম্যাট, সাইজ ও FPS কনভার্টার",
+                icon = Icons.Default.Transform,
+                accentColor = AccentAura,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("tools_open_converter"),
+                onClick = { viewModel.openAcademicScreen("converter") }
+            )
         }
     }
 }

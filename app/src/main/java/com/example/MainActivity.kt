@@ -32,7 +32,6 @@ import com.example.ui.components.BlicoraBottomNav
 import com.example.ui.components.BlicoraTopBar
 import com.example.ui.components.PlusActionPopup
 import com.example.ui.components.ThemeModal
-import com.example.ui.screens.AiHubScreen
 import com.example.ui.screens.AuraScreen
 import com.example.ui.screens.AuthContainer
 import com.example.ui.screens.BlipScreen
@@ -222,9 +221,6 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
                 )
                 "groups" -> GroupsScreen(
                     viewModel = viewModel,
-                    onBack = { viewModel.closeAcademicScreen() }
-                )
-                "ai_hub" -> AiHubScreen(
                     onBack = { viewModel.closeAcademicScreen() }
                 )
                 "notes" -> NotesScreen(
