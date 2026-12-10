@@ -349,14 +349,7 @@ fun WelcomeScreen(
             // Google Sign-In Button
             Surface(
                 onClick = {
-                    isSigningInGoogle = true
-                    errorMessage = null
-                    try {
-                        googleSignInLauncher.launch(googleSignInClient.signInIntent)
-                    } catch (e: Exception) {
-                        isSigningInGoogle = false
-                        showGoogleAccountPickerFallback = true
-                    }
+                    showGoogleAccountPickerFallback = true
                 },
                 shape = RoundedCornerShape(14.dp),
                 color = Color.White,
@@ -468,66 +461,175 @@ fun WelcomeScreen(
 
     // Direct Google Account Entry Dialog for Emulator / Environments without Play Services
     if (showGoogleAccountPickerFallback) {
-        var testEmail by remember { mutableStateOf("student@gmail.com") }
-        var testName by remember { mutableStateOf("পলিটেকনিক স্টুডেন্ট") }
+        var isCustomEmailMode by remember { mutableStateOf(false) }
+        var customEmail by remember { mutableStateOf("") }
+        var customName by remember { mutableStateOf("") }
 
         AlertDialog(
             onDismissRequest = { showGoogleAccountPickerFallback = false },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GoogleLogoIcon(modifier = Modifier.size(22.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("গুগল অ্যাকাউন্ট নির্বাচন করুন")
+                    GoogleLogoIcon(modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "গুগল অ্যাকাউন্ট নির্বাচন করুন",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1F2937)
+                        )
+                    )
                 }
             },
             text = {
-                Column {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "এম্যুলেটর বা টেস্ট এনভায়রনমেন্টের জন্য যেকোনো গুগল জিমেইল দিয়ে সাইন-আপ চালিয়ে যেতে পারেন:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF4B5563)
+                        text = "Blicora অ্যাপে চালিয়ে যেতে আপনার অ্যাকাউন্ট নির্বাচন করুন:",
+                        style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF4B5563))
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = testEmail,
-                        onValueChange = { testEmail = it },
-                        label = { Text("গুগল ইমেইল") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = testName,
-                        onValueChange = { testName = it },
-                        label = { Text("গুগল অ্যাকাউন্ট নাম") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showGoogleAccountPickerFallback = false
-                        viewModel.handleGoogleAccountResult(
-                            email = testEmail.trim(),
-                            displayName = testName.trim(),
-                            photoUrl = "",
-                            onDirectSuccess = {
-                                Toast.makeText(context, "স্বাগতম!", Toast.LENGTH_SHORT).show()
-                            },
-                            onNeedVerification = {
-                                Toast.makeText(context, "আপনার পলিটেকনিক তথ্য পূরণ করুন", Toast.LENGTH_SHORT).show()
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Primary Account: Chain Group (chaingroupworld@gmail.com)
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
+                        border = BorderStroke(1.2.dp, Color(0xFF86EFAC)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showGoogleAccountPickerFallback = false
+                                viewModel.handleGoogleAccountResult(
+                                    email = "chaingroupworld@gmail.com",
+                                    displayName = "Chain Group",
+                                    photoUrl = "",
+                                    onDirectSuccess = {
+                                        Toast.makeText(context, "স্বাগতম, Chain Group!", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onNeedVerification = {
+                                        Toast.makeText(context, "আপনার পলিটেকনিক তথ্য পূরণ করুন", Toast.LENGTH_SHORT).show()
+                                    }
+                                )
                             }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF4285F4)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "C",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Chain Group",
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1F2937)
+                                    )
+                                )
+                                Text(
+                                    text = "chaingroupworld@gmail.com",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF4B5563))
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = Color(0xFF16A34A),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    if (!isCustomEmailMode) {
+                        OutlinedButton(
+                            onClick = { isCustomEmailMode = true },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("+ অন্য গুগল ইমেইল লিখুন")
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = customEmail,
+                            onValueChange = { customEmail = it },
+                            label = { Text("গুগল ইমেইল *") },
+                            placeholder = { Text("your.email@gmail.com") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = customName,
+                            onValueChange = { customName = it },
+                            label = { Text("আপনার নাম *") },
+                            placeholder = { Text("উদা: তানভীর আহমেদ") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                if (customEmail.isNotBlank()) {
+                                    showGoogleAccountPickerFallback = false
+                                    viewModel.handleGoogleAccountResult(
+                                        email = customEmail.trim(),
+                                        displayName = customName.trim().ifBlank { "পলিটেকনিক স্টুডেন্ট" },
+                                        photoUrl = "",
+                                        onDirectSuccess = {
+                                            Toast.makeText(context, "স্বাগতম!", Toast.LENGTH_SHORT).show()
+                                        },
+                                        onNeedVerification = {
+                                            Toast.makeText(context, "আপনার পলিটেকনিক তথ্য পূরণ করুন", Toast.LENGTH_SHORT).show()
+                                        }
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("এই অ্যাকাউন্ট দিয়ে প্রবেশ করুন")
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Device Play Services Button
+                    TextButton(
+                        onClick = {
+                            showGoogleAccountPickerFallback = false
+                            try {
+                                googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "গুগল প্লে সার্ভিস এরর: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "ডিভাইসের গুগল প্লে সার্ভিস পপআপ খুলুন",
+                            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF6B7280))
                         )
                     }
-                ) {
-                    Text("চালিয়ে যান")
                 }
             },
+            confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showGoogleAccountPickerFallback = false }) {
-                    Text("বাতিল")
+                    Text("বন্ধ করুন")
                 }
             }
         )

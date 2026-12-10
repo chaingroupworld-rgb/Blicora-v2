@@ -37,6 +37,9 @@ interface UserProfileDao {
     @Query("UPDATE user_profiles SET isLoggedIn = 0")
     suspend fun logoutAll()
 
+    @Query("UPDATE user_profiles SET isLoggedIn = 0 WHERE customVerified = 0")
+    suspend fun logoutUnverifiedUsers()
+
     @Query("UPDATE user_profiles SET isLoggedIn = 1 WHERE id = :userId")
     suspend fun setLoggedIn(userId: Long)
 }

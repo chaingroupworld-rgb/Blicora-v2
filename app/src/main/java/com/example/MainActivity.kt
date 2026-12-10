@@ -88,12 +88,13 @@ fun BlicoraMainApp(viewModel: PolyViewModel) {
     var isSplashVisible by remember { mutableStateOf(true) }
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
     val authScreenState by viewModel.authScreenState.collectAsStateWithLifecycle()
+    val isAuthenticated = activeUser != null && activeUser?.isLoggedIn == true && activeUser?.customVerified == true
 
     if (isSplashVisible) {
         SplashScreen(
             onSplashFinished = { isSplashVisible = false }
         )
-    } else if (activeUser == null) {
+    } else if (!isAuthenticated) {
         val isGoogleFlow by viewModel.isGoogleVerificationFlow.collectAsStateWithLifecycle()
         BackHandler(enabled = authScreenState != AuthScreenState.WELCOME && authScreenState != AuthScreenState.LOGIN) {
             when (authScreenState) {

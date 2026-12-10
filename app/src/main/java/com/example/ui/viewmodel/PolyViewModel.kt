@@ -93,6 +93,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
 
     init {
         viewModelScope.launch {
+            repository.ensureUnverifiedUsersLoggedOut()
             repository.prePopulateIfEmpty()
         }
         viewModelScope.launch {

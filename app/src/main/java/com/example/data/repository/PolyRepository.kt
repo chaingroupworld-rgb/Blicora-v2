@@ -70,9 +70,11 @@ class PolyRepository(private val database: AppDatabase) {
         if (cleanEmail.equals("a@a.a", ignoreCase = true) && cleanPass == "AA") {
             val existingDemo = userProfileDao.findUserByEmail("a@a.a")
             if (existingDemo != null) {
+                val updatedDemo = existingDemo.copy(isLoggedIn = true, customVerified = true)
                 userProfileDao.logoutAll()
+                userProfileDao.updateUser(updatedDemo)
                 userProfileDao.setLoggedIn(existingDemo.id)
-                return existingDemo.copy(isLoggedIn = true, customVerified = true)
+                return updatedDemo
             }
             val demoUser = UserProfile(
                 fullName = "তানভীর আহমেদ (ডেমো)",
@@ -112,6 +114,10 @@ class PolyRepository(private val database: AppDatabase) {
         return userProfileDao.findUserByEmail(email.trim())
     }
 
+    suspend fun ensureUnverifiedUsersLoggedOut() {
+        userProfileDao.logoutUnverifiedUsers()
+    }
+
     suspend fun handleGoogleAccount(
         email: String,
         displayName: String,
@@ -122,6 +128,7 @@ class PolyRepository(private val database: AppDatabase) {
         if (existing != null) {
             if (existing.customVerified) {
                 userProfileDao.logoutAll()
+                userProfileDao.updateUser(existing.copy(isLoggedIn = true))
                 userProfileDao.setLoggedIn(existing.id)
                 return Pair(existing.copy(isLoggedIn = true), true)
             }
@@ -169,8 +176,8 @@ class PolyRepository(private val database: AppDatabase) {
             customVerified = true,
             isLoggedIn = true
         )
-        userProfileDao.updateUser(verifiedUser)
         userProfileDao.logoutAll()
+        userProfileDao.updateUser(verifiedUser)
         userProfileDao.setLoggedIn(verifiedUser.id)
         return verifiedUser
     }
