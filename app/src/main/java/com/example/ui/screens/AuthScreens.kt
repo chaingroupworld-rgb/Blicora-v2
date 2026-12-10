@@ -1,5 +1,15 @@
 package com.example.ui.screens
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,26 +33,33 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -49,8 +67,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,11 +89,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -82,19 +109,33 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.repository.DepartmentItem
 import com.example.data.repository.PolytechnicDirectory
 import com.example.data.repository.PolytechnicInstitute
+import com.example.ui.theme.AccentAura
+import com.example.ui.theme.AccentClash
+import com.example.ui.theme.AccentRipple
 import com.example.ui.theme.BlicoraCyan
 import com.example.ui.theme.BlicoraElectricBlue
 import com.example.ui.theme.BlicoraPurple
 import com.example.ui.viewmodel.AuthScreenState
 import com.example.ui.viewmodel.PolyViewModel
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
+
+// Google Web Client ID from user's google-services.json
+private const val GOOGLE_WEB_CLIENT_ID = "934548533148-o7mn89sbmgonk747h3eeco4ute7vv9qs.apps.googleusercontent.com"
 
 @Composable
 fun AuthContainer(
@@ -104,1438 +145,1974 @@ fun AuthContainer(
     val authScreenState by viewModel.authScreenState.collectAsStateWithLifecycle()
 
     when (authScreenState) {
-        AuthScreenState.LOGIN -> LoginScreen(viewModel, modifier)
-        AuthScreenState.SIGNUP_STEP_1 -> SignupStep1Screen(viewModel, modifier)
-        AuthScreenState.SIGNUP_STEP_2 -> SignupStep2Screen(viewModel, modifier)
+        AuthScreenState.WELCOME, AuthScreenState.LOGIN -> WelcomeScreen(viewModel, modifier)
+        AuthScreenState.EMAIL_LOGIN -> EmailLoginScreen(viewModel, modifier)
+        AuthScreenState.EMAIL_SIGNUP, AuthScreenState.SIGNUP_STEP_1 -> EmailSignupScreen(viewModel, modifier)
+        AuthScreenState.GOOGLE_VERIFY -> GoogleVerificationScreen(viewModel, modifier)
+        AuthScreenState.PHOTO_UPLOAD, AuthScreenState.SIGNUP_STEP_2 -> ProfilePhotoUploadScreen(viewModel, modifier)
     }
 }
 
-// ==========================================
-// 1. LOGIN SCREEN
-// ==========================================
+// ======================================================================
+// 1. WELCOME SCREEN (Matches custom uploaded banner with White Background)
+// ======================================================================
 @Composable
-fun LoginScreen(
+fun WelcomeScreen(
     viewModel: PolyViewModel,
     modifier: Modifier = Modifier
 ) {
-    var identifier by remember { mutableStateOf("") }
-    var sscBoardRoll by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var showPassword by remember { mutableStateOf(false) }
-
+    val context = LocalContext.current
+    var isSigningInGoogle by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var isLoading by remember { mutableStateOf(false) }
+    var showGoogleAccountPickerFallback by remember { mutableStateOf(false) }
 
-    val focusManager = LocalFocusManager.current
-    val focusRequesterRoll = remember { FocusRequester() }
-    val focusRequesterPass = remember { FocusRequester() }
-    val scrollState = rememberScrollState()
+    // Google Sign-In Client & Launcher
+    val gso = remember {
+        GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(GOOGLE_WEB_CLIENT_ID)
+            .requestEmail()
+            .requestProfile()
+            .build()
+    }
+    val googleSignInClient = remember(context) { GoogleSignIn.getClient(context, gso) }
+
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        isSigningInGoogle = false
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        try {
+            val account = task.getResult(ApiException::class.java)
+            val email = account.email ?: ""
+            val displayName = account.displayName ?: ""
+            val photoUrl = account.photoUrl?.toString() ?: ""
+            if (email.isNotBlank()) {
+                viewModel.handleGoogleAccountResult(
+                    email = email,
+                    displayName = displayName,
+                    photoUrl = photoUrl,
+                    onDirectSuccess = {
+                        Toast.makeText(context, "স্বাগতম, $displayName!", Toast.LENGTH_SHORT).show()
+                    },
+                    onNeedVerification = {
+                        Toast.makeText(context, "আপনার পলিটেকনিক তথ্য যাচাই করুন", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+        } catch (e: Exception) {
+            // When running in emulators without Play Store credentials or user cancelled
+            errorMessage = "গুগল সাইন-ইন সম্পন্ন করা যায়নি: ${e.localizedMessage ?: "User cancelled"}"
+            showGoogleAccountPickerFallback = true
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .imePadding()
-            .verticalScroll(scrollState)
-            .padding(24.dp),
+            .background(Color.White)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Blicora Logo with clean border
-        Box(
-            modifier = Modifier
-                .size(90.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .border(
-                    width = 1.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(22.dp)
-                ),
-            contentAlignment = Alignment.Center
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.blicora_logo),
-                contentDescription = "Blicora Logo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // App Emblem
+            Box(
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF6B21A8), Color(0xFF3B82F6))))
+                    .border(1.5.dp, Color(0xFFE9D5FF), RoundedCornerShape(20.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.blicora_logo),
+                    contentDescription = "Blicora Logo",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Brand Title
+            Text(
+                text = "Blicora",
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 32.sp,
+                    color = Color(0xFF1E1B4B)
+                )
             )
+
+            Text(
+                text = "পলিটেকনিক স্টুডেন্ট সহায়িকা অ্যাপ",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF6B7280),
+                    fontSize = 14.sp
+                )
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Golden Welcome Headline
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFFFAF5FF), Color(0xFFF3E8FF), Color(0xFFFAF5FF))
+                        )
+                    )
+                    .border(1.dp, Color(0xFFE9D5FF), RoundedCornerShape(16.dp))
+                    .padding(vertical = 12.dp, horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "স্বাগতম",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontWeight = FontWeight.Black,
+                            fontSize = 34.sp,
+                            color = Color(0xFFB45309) // Warm Gold
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "পলিটেকনিক স্টুডেন্টদের নির্ভরযোগ্য ডিজিটাল সহায়িকা Blicora অ্যাপে আপনাকে স্বাগতম!",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = Color(0xFF4C1D95),
+                            textAlign = TextAlign.Center
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            // 4 Custom Feature Cards (from uploaded graphic, drawn purely in Compose)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FeaturePill(
+                    icon = Icons.Default.MenuBook,
+                    title = "সিলেবাস ও নোটস",
+                    gradient = listOf(Color(0xFF8B5CF6), Color(0xFF6366F1)),
+                    modifier = Modifier.weight(1f)
+                )
+                FeaturePill(
+                    icon = Icons.Default.Forum,
+                    title = "Friend Meeting",
+                    gradient = listOf(Color(0xFF3B82F6), Color(0xFF06B6D4)),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FeaturePill(
+                    icon = Icons.Default.Calculate,
+                    title = "CGPA Calculator",
+                    gradient = listOf(Color(0xFF0EA5E9), Color(0xFF2563EB)),
+                    modifier = Modifier.weight(1f)
+                )
+                FeaturePill(
+                    icon = Icons.Default.AutoAwesome,
+                    title = "নিজস্ব AI",
+                    gradient = listOf(Color(0xFF9333EA), Color(0xFFEC4899)),
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Text(
-            text = "Blicora",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        )
-
-        Text(
-            text = "পলিটেকনিক স্মার্ট ক্যাম্পাস প্ল্যাটফর্ম",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Login Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        // Actions & Buttons Section
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
+            // Google Sign-In Button
+            Surface(
+                onClick = {
+                    isSigningInGoogle = true
+                    errorMessage = null
+                    try {
+                        googleSignInLauncher.launch(googleSignInClient.signInIntent)
+                    } catch (e: Exception) {
+                        isSigningInGoogle = false
+                        showGoogleAccountPickerFallback = true
+                    }
+                },
+                shape = RoundedCornerShape(14.dp),
+                color = Color.White,
+                border = BorderStroke(1.2.dp, Color(0xFFD1D5DB)),
+                shadowElevation = 2.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
+                    .height(52.dp)
+                    .testTag("continue_with_google_button")
             ) {
-                Text(
-                    text = "লগইন করুন",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                )
-                Text(
-                    text = "ইমেইল/মোবাইল এবং এসএসসি রোল দিয়ে প্রবেশ করুন",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                // Email / Mobile
-                OutlinedTextField(
-                    value = identifier,
-                    onValueChange = { identifier = it },
-                    label = { Text("ইমেইল অথবা মোবাইল নম্বর") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Email,
-                            contentDescription = null,
-                            tint = BlicoraCyan
-                        )
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Email,
-                        imeAction = ImeAction.Next
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = { focusRequesterRoll.requestFocus() }
-                    ),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("login_identifier_field")
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // SSC Board Roll
-                OutlinedTextField(
-                    value = sscBoardRoll,
-                    onValueChange = { sscBoardRoll = it },
-                    label = { Text("এসএসসি বোর্ড রোল নম্বর") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Key,
-                            contentDescription = null,
-                            tint = BlicoraCyan
-                        )
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number,
-                        imeAction = ImeAction.Next
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = { focusRequesterPass.requestFocus() }
-                    ),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequesterRoll)
-                        .testTag("login_board_roll_field")
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Password
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("পাসওয়ার্ড") },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = null,
-                            tint = BlicoraCyan
-                        )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { showPassword = !showPassword }) {
-                            Icon(
-                                imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Toggle password"
-                            )
-                        }
-                    },
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = {
-                            focusManager.clearFocus()
-                            errorMessage = null
-                            isLoading = true
-                            viewModel.login(identifier, sscBoardRoll, password) { success, msg ->
-                                isLoading = false
-                                if (!success) errorMessage = msg
-                            }
-                        }
-                    ),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequesterPass)
-                        .testTag("login_password_field")
-                )
-
-                if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = errorMessage ?: "",
-                        style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.error)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(22.dp))
-
-                Button(
-                    onClick = {
-                        focusManager.clearFocus()
-                        errorMessage = null
-                        isLoading = true
-                        viewModel.login(identifier, sscBoardRoll, password) { success, msg ->
-                            isLoading = false
-                            if (!success) {
-                                errorMessage = msg
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("login_submit_button")
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Login,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "লগইন করুন",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedButton(
-                    onClick = {
-                        focusManager.clearFocus()
-                        errorMessage = null
-                        isLoading = true
-                        viewModel.loginAsDemoStudent { success, msg ->
-                            isLoading = false
-                            if (!success) errorMessage = msg
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("login_demo_student_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.School,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "ডেমো শিক্ষার্থী হিসেবে প্রবেশ করুন",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // [USER REQUIREMENT]: আর লগইন এর নিচে আমার অ্যাকাউন্ট নেই, সাইনআপ করুন আসবে এক লাইনে এ
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { viewModel.navigateAuth(AuthScreenState.SIGNUP_STEP_1) }
-                .padding(vertical = 12.dp)
-                .testTag("login_to_signup_button"),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "আমার অ্যাকাউন্ট নেই? ",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "সাইনআপ করুন",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = BlicoraCyan
-                )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(30.dp))
-    }
-}
-
-// ==========================================
-// 2. SIGNUP STEP 1 SCREEN
-// ==========================================
-@Composable
-fun SignupStep1Screen(
-    viewModel: PolyViewModel,
-    modifier: Modifier = Modifier
-) {
-    val selectedType by viewModel.signupPolytechnicType.collectAsStateWithLifecycle()
-    val selectedPolytechnic by viewModel.signupSelectedPolytechnic.collectAsStateWithLifecycle()
-    val selectedDepartment by viewModel.signupSelectedDepartment.collectAsStateWithLifecycle()
-    val selectedSemester by viewModel.signupSelectedSemester.collectAsStateWithLifecycle()
-
-    var showTypeDialog by remember { mutableStateOf(false) }
-    var showPolytechnicDialog by remember { mutableStateOf(false) }
-    var showDepartmentDialog by remember { mutableStateOf(false) }
-    var validationError by remember { mutableStateOf<String?>(null) }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
-    ) {
-        // Top Back to Login Bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            IconButton(
-                onClick = { viewModel.navigateAuth(AuthScreenState.LOGIN) },
-                modifier = Modifier.testTag("step1_back_to_login")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Back",
-                    tint = BlicoraCyan
-                )
-            }
-            TextButton(
-                onClick = { viewModel.navigateAuth(AuthScreenState.LOGIN) }
-            ) {
-                Text(
-                    text = "ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন করুন",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = BlicoraCyan
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Step Header Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = Brush.horizontalGradient(listOf(BlicoraCyan.copy(alpha = 0.5f), BlicoraPurple.copy(alpha = 0.5f)))
-            )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = CircleShape,
-                        color = BlicoraCyan,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "১",
-                                color = Color(0xFF070B14),
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                    if (isSigningInGoogle) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp,
+                            color = Color(0xFF4285F4)
+                        )
+                    } else {
+                        GoogleLogoIcon(modifier = Modifier.size(24.dp))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "Continue with Google",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1F2937),
+                                fontSize = 16.sp
                             )
-                        }
+                        )
                     }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Continue with Email Button
+            Button(
+                onClick = {
+                    viewModel.navigateAuth(AuthScreenState.EMAIL_LOGIN)
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF4F46E5),
+                    contentColor = Color.White
+                ),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("continue_with_email_button")
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Email,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "নতুন অ্যাকাউন্ট তৈরি (ধাপ ১/২)",
+                        text = "Continue with Email",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            fontSize = 16.sp
                         )
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Quick Demo Student Login Option
+            TextButton(
+                onClick = {
+                    viewModel.loginAsDemoStudent { success, msg ->
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.testTag("quick_demo_login_button")
+            ) {
                 Text(
-                    text = "আপনার প্রতিষ্ঠান ও ডিপার্টমেন্ট নির্বাচন করতে সংশ্লিষ্ট বক্সে ট্যাপ করুন।",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // [USER REQUIREMENT]: ডিপার্টমেন্ট পলিটেকনিক ইত্যাদি সিলেকশন এ পুরো বক্সের যেকোনো জায়গা ক্লিক করল লিস্ট আসবে পরিবর্তন করুন না এসে ড্রপ ডাউন মেনু আইকন আসবে আর যেইটা সিলেক্ট করেছে সেইটা আসবে
-        
-        // 1. পলিটেকনিক এর ধরন নির্বাচন করুন
-        Text(
-            text = "১. আপনার পলিটেকনিক এর ধরন নির্বাচন করুন:",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { showTypeDialog = true }
-                .testTag("select_polytechnic_type_card"),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = Brush.horizontalGradient(listOf(BlicoraCyan.copy(alpha = 0.4f), Color.Transparent))
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AccountBalance,
-                        contentDescription = null,
-                        tint = BlicoraCyan,
-                        modifier = Modifier.size(24.dp)
+                    text = "⚡ ডেমো একাউন্ট দিয়ে এক ক্লিকে প্রবেশ করুন",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF7C3AED),
+                        fontSize = 13.sp
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = if (selectedType != null) "${selectedType} পলিটেকনিক" else "পলিটেকনিকের ধরন নির্বাচন করুন",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (selectedType != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
-                            )
-                        )
-                        Text(
-                            text = if (selectedType != null) "নির্বাচিত ধরন: $selectedType" else "সরকারি অথবা বেসরকারি নির্বাচন করতে ট্যাপ করুন",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Dropdown",
-                    tint = BlicoraCyan,
-                    modifier = Modifier.size(28.dp)
                 )
             }
-        }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // 2. আপনার পলিটেকনিক নির্বাচন করুন
-        Text(
-            text = "২. আপনার পলিটেকনিক নির্বাচন করুন (${selectedType ?: "ধরন অনুযায়ী"}):",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { showPolytechnicDialog = true }
-                .testTag("select_polytechnic_institute_card"),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = Brush.horizontalGradient(listOf(BlicoraElectricBlue.copy(alpha = 0.4f), Color.Transparent))
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.School,
-                        contentDescription = null,
-                        tint = BlicoraElectricBlue,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = selectedPolytechnic?.nameBn ?: "পলিটেকনিক নির্বাচন করুন",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (selectedPolytechnic != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
-                            ),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (selectedPolytechnic != null)
-                                "${selectedPolytechnic?.district} • ${selectedPolytechnic?.typeBn}"
-                            else
-                                "১৭৯টি প্রতিষ্ঠানের তালিকা থেকে বাছাই করতে ট্যাপ করুন",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Dropdown",
-                    tint = BlicoraElectricBlue,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // 3. ডিপার্টমেন্ট নির্বাচন করুন
-        Text(
-            text = "৩. ডিপার্টমেন্ট / টেকনোলজি নির্বাচন করুন:",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { showDepartmentDialog = true }
-                .testTag("select_department_card"),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = Brush.horizontalGradient(listOf(BlicoraPurple.copy(alpha = 0.4f), Color.Transparent))
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MenuBook,
-                        contentDescription = null,
-                        tint = BlicoraPurple,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = selectedDepartment?.nameBn ?: "টেকনোলজি নির্বাচন করুন",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = if (selectedDepartment != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = selectedDepartment?.nameEn ?: "সিভিল, ইলেকট্রিক্যাল, মেকানিক্যাল, কম্পিউটার ইত্যাদি",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = "Dropdown",
-                    tint = BlicoraPurple,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        // 4. সেমিস্টার নির্বাচন করুন
-        Text(
-            text = "৪. বর্তমান সেমিস্টার নির্বাচন করুন:",
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            items((1..8).toList()) { sem ->
-                val isSelected = sem == selectedSemester
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { viewModel.setSignupSelectedSemester(sem) },
-                    label = { Text("${sem}ম পর্ব", fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                    ),
-                    modifier = Modifier.testTag("signup_semester_chip_$sem")
-                )
-            }
-        }
-
-        if (validationError != null) {
-            Spacer(modifier = Modifier.height(12.dp))
+            // Bottom Slogan (from uploaded graphic)
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = validationError ?: "",
-                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.error)
+                text = "শিক্ষা ও ক্যারিয়ার গঠনে আপনার বিশ্বস্ত সঙ্গী",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = Color(0xFF6B7280)
+                )
             )
+            Spacer(modifier = Modifier.height(10.dp))
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // "পরবর্তী" (Next) Button
-        Button(
-            onClick = {
-                if (selectedPolytechnic == null) {
-                    validationError = "অনুগ্রহ করে আপনার পলিটেকনিক নির্বাচন করুন"
-                } else if (selectedDepartment == null) {
-                    validationError = "অনুগ্রহ করে আপনার ডিপার্টমেন্ট নির্বাচন করুন"
-                } else {
-                    validationError = null
-                    viewModel.navigateAuth(AuthScreenState.SIGNUP_STEP_2)
-                }
-            },
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("signup_step1_next_button")
-        ) {
-            Text(
-                text = "পরবর্তী",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(imageVector = Icons.Default.ArrowForward, contentDescription = "Next")
-        }
-
-        Spacer(modifier = Modifier.height(30.dp))
     }
 
-    // Popup 1: পলিটেকনিক এর ধরন নির্বাচন (সরকারি ও বেসরকারি)
-    if (showTypeDialog) {
-        AlertDialog(
-            onDismissRequest = { showTypeDialog = false },
-            title = {
-                Text(
-                    text = "পলিটেকনিকের ধরন নির্বাচন করুন",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val types = listOf(
-                        Pair("সরকারি", "বাংলাদেশ সরকারের কারিগরি শিক্ষা বোর্ডের অধীনে সরকারি প্রতিষ্ঠান"),
-                        Pair("বেসরকারি", "বিটিইবি অনুমোদিত স্বনামধন্য বেসরকারি পলিটেকনিক প্রতিষ্ঠান")
-                    )
+    // Direct Google Account Entry Dialog for Emulator / Environments without Play Services
+    if (showGoogleAccountPickerFallback) {
+        var testEmail by remember { mutableStateOf("student@gmail.com") }
+        var testName by remember { mutableStateOf("পলিটেকনিক স্টুডেন্ট") }
 
-                    types.forEach { (typeBn, desc) ->
-                        val isSelected = selectedType == typeBn
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.setSignupPolytechnicType(typeBn)
-                                    showTypeDialog = false
-                                }
-                                .border(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) BlicoraCyan else MaterialTheme.colorScheme.outlineVariant,
-                                    shape = RoundedCornerShape(12.dp)
-                                ),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isSelected) BlicoraCyan.copy(alpha = 0.15f)
-                                else MaterialTheme.colorScheme.surface
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (isSelected) BlicoraCyan else MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = if (isSelected) Icons.Default.Check else Icons.Default.AccountBalance,
-                                            contentDescription = null,
-                                            tint = if (isSelected) Color(0xFF070B14) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column {
-                                    Text(
-                                        text = "$typeBn পলিটেকনিক",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = desc,
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
+        AlertDialog(
+            onDismissRequest = { showGoogleAccountPickerFallback = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GoogleLogoIcon(modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("গুগল অ্যাকাউন্ট নির্বাচন করুন")
                 }
             },
-            confirmButton = {},
+            text = {
+                Column {
+                    Text(
+                        text = "এম্যুলেটর বা টেস্ট এনভায়রনমেন্টের জন্য যেকোনো গুগল জিমেইল দিয়ে সাইন-আপ চালিয়ে যেতে পারেন:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF4B5563)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = testEmail,
+                        onValueChange = { testEmail = it },
+                        label = { Text("গুগল ইমেইল") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = testName,
+                        onValueChange = { testName = it },
+                        label = { Text("গুগল অ্যাকাউন্ট নাম") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showGoogleAccountPickerFallback = false
+                        viewModel.handleGoogleAccountResult(
+                            email = testEmail.trim(),
+                            displayName = testName.trim(),
+                            photoUrl = "",
+                            onDirectSuccess = {
+                                Toast.makeText(context, "স্বাগতম!", Toast.LENGTH_SHORT).show()
+                            },
+                            onNeedVerification = {
+                                Toast.makeText(context, "আপনার পলিটেকনিক তথ্য পূরণ করুন", Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
+                ) {
+                    Text("চালিয়ে যান")
+                }
+            },
             dismissButton = {
-                TextButton(onClick = { showTypeDialog = false }) {
+                TextButton(onClick = { showGoogleAccountPickerFallback = false }) {
                     Text("বাতিল")
                 }
             }
         )
     }
-
-    // Popup 2: পলিটেকনিক নির্বাচন (১৭৯টি প্রতিষ্ঠানের তালিকা + সার্চ)
-    if (showPolytechnicDialog) {
-        val isGovt = selectedType == "সরকারি"
-        val instituteList = remember(isGovt) {
-            PolytechnicDirectory.getInstitutesByType(isGovt)
-        }
-        var instituteSearchQuery by remember { mutableStateOf("") }
-
-        val filteredInstitutes = instituteList.filter { inst ->
-            instituteSearchQuery.isBlank() ||
-                    inst.nameBn.contains(instituteSearchQuery, ignoreCase = true) ||
-                    inst.nameEn.contains(instituteSearchQuery, ignoreCase = true) ||
-                    inst.district.contains(instituteSearchQuery, ignoreCase = true)
-        }
-
-        AlertDialog(
-            onDismissRequest = { showPolytechnicDialog = false },
-            title = {
-                Column {
-                    Text(
-                        text = "${selectedType ?: "সকল"} পলিটেকনিক তালিকা",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = "মোট প্রতিষ্ঠান: ${filteredInstitutes.size}টি",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BlicoraCyan
-                    )
-                }
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 450.dp)
-                ) {
-                    OutlinedTextField(
-                        value = instituteSearchQuery,
-                        onValueChange = { instituteSearchQuery = it },
-                        placeholder = { Text("নাম বা জেলা দিয়ে খুঁজুন...", fontSize = 12.sp) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = BlicoraCyan,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        },
-                        trailingIcon = {
-                            if (instituteSearchQuery.isNotEmpty()) {
-                                IconButton(onClick = { instituteSearchQuery = "" }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Clear,
-                                        contentDescription = "Clear",
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp)
-                    )
-
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(filteredInstitutes, key = { it.sl }) { inst ->
-                            val isSelected = selectedPolytechnic?.sl == inst.sl
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.setSignupSelectedPolytechnic(inst)
-                                        showPolytechnicDialog = false
-                                    },
-                                shape = RoundedCornerShape(10.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = if (isSelected) BlicoraCyan.copy(alpha = 0.2f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (isSelected) BlicoraCyan else MaterialTheme.colorScheme.surface,
-                                        modifier = Modifier.size(28.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = "${inst.sl}",
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 10.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (isSelected) Color(0xFF070B14) else MaterialTheme.colorScheme.onSurface
-                                                )
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = inst.nameBn,
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "${inst.nameEn} • ${inst.district}",
-                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    if (isSelected) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = BlicoraCyan,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showPolytechnicDialog = false }) {
-                    Text("বন্ধ করুন")
-                }
-            }
-        )
-    }
-
-    // Popup 3: ডিপার্টমেন্ট নির্বাচন
-    if (showDepartmentDialog) {
-        AlertDialog(
-            onDismissRequest = { showDepartmentDialog = false },
-            title = {
-                Text(
-                    text = "ডিপার্টমেন্ট / টেকনোলজি নির্বাচন",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            },
-            text = {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 450.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(PolytechnicDirectory.departmentCategories) { category ->
-                        Column {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = BlicoraPurple.copy(alpha = 0.2f),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = category.categoryNameBn,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = BlicoraCyan,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            category.departments.forEach { dept ->
-                                val isSelected = selectedDepartment?.nameEn == dept.nameEn
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (isSelected) BlicoraCyan.copy(alpha = 0.15f)
-                                            else Color.Transparent
-                                        )
-                                        .clickable {
-                                            viewModel.setSignupSelectedDepartment(dept)
-                                            showDepartmentDialog = false
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = dept.nameBn,
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                            ),
-                                            color = if (isSelected) BlicoraCyan else MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = "${dept.nameEn} (${dept.shortName})",
-                                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (isSelected) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = BlicoraCyan,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showDepartmentDialog = false }) {
-                    Text("বন্ধ করুন")
-                }
-            }
-        )
-    }
 }
 
-// ==========================================
-// 3. SIGNUP STEP 2 SCREEN
-// ==========================================
+// ======================================================================
+// 2. EMAIL LOGIN SCREEN (Email & Password, Demo a@a.a / AA, New Account link)
+// ======================================================================
 @Composable
-fun SignupStep2Screen(
+fun EmailLoginScreen(
     viewModel: PolyViewModel,
     modifier: Modifier = Modifier
 ) {
-    val selectedPolytechnic by viewModel.signupSelectedPolytechnic.collectAsStateWithLifecycle()
-    val selectedDepartment by viewModel.signupSelectedDepartment.collectAsStateWithLifecycle()
-    val selectedSemester by viewModel.signupSelectedSemester.collectAsStateWithLifecycle()
-
-    var fullName by remember { mutableStateOf("") }
-    var classRoll by remember { mutableStateOf("") }
-    var sscBoardRoll by remember { mutableStateOf("") }
-    var mobile by remember { mutableStateOf("") }
+    val context = LocalContext.current
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
-
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
 
     val focusManager = LocalFocusManager.current
-    val focusRequesterClassRoll = remember { FocusRequester() }
-    val focusRequesterSscRoll = remember { FocusRequester() }
-    val focusRequesterMobile = remember { FocusRequester() }
-    val focusRequesterEmail = remember { FocusRequester() }
     val focusRequesterPass = remember { FocusRequester() }
-    val focusRequesterConfirmPass = remember { FocusRequester() }
 
-    val scrollState = rememberScrollState()
-    val coroutineScope = rememberCoroutineScope()
-
-    fun triggerSignup() {
-        focusManager.clearFocus()
-        errorMessage = null
-        isLoading = true
-        viewModel.completeSignup(
-            fullName = fullName,
-            classRoll = classRoll,
-            sscBoardRoll = sscBoardRoll,
-            mobile = mobile,
-            email = email,
-            pass = password,
-            confirmPass = confirmPassword
-        ) { success, msg ->
-            isLoading = false
-            if (!success) {
-                errorMessage = msg
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Top Back Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = { viewModel.navigateAuth(AuthScreenState.WELCOME) },
+                modifier = Modifier.testTag("login_back_button")
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color(0xFF1F2937)
+                )
             }
+            Text(
+                text = "ইমেইল লগইন",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1F2937)
+                )
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Header
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color(0xFFEEF2FF)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Email,
+                contentDescription = null,
+                tint = Color(0xFF4F46E5),
+                modifier = Modifier.size(36.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+            text = "অ্যাকাউন্টে প্রবেশ করুন",
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF1F2937)
+            )
+        )
+
+        Text(
+            text = "আপনার রেজিস্টার্ড ইমেইল এবং পাসওয়ার্ড প্রদান করুন",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = Color(0xFF6B7280)
+            ),
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Demo Credentials Card
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF0FDF4)),
+            border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable {
+                    email = "a@a.a"
+                    password = "AA"
+                }
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = Color(0xFF16A34A),
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "ডেমো লগইন: ইমেইল: a@a.a | পাসওয়ার্ড: AA",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF15803D)
+                        )
+                    )
+                    Text(
+                        text = "স্বয়ংক্রিয়ভাবে ফর্ম পূরণ করতে এখানে ট্যাপ করুন",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.sp,
+                            color = Color(0xFF166534)
+                        )
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Email Field
+        OutlinedTextField(
+            value = email,
+            onValueChange = {
+                email = it
+                errorMessage = null
+            },
+            label = { Text("ইমেইল ঠিকানা") },
+            placeholder = { Text("example@gmail.com বা a@a.a") },
+            leadingIcon = {
+                Icon(Icons.Default.Email, contentDescription = null, tint = Color(0xFF4F46E5))
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusRequesterPass.requestFocus() }
+            ),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("email_login_field")
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Password Field
+        OutlinedTextField(
+            value = password,
+            onValueChange = {
+                password = it
+                errorMessage = null
+            },
+            label = { Text("পাসওয়ার্ড") },
+            placeholder = { Text("পাসওয়ার্ড লিখুন") },
+            leadingIcon = {
+                Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF4F46E5))
+            },
+            trailingIcon = {
+                IconButton(onClick = { showPassword = !showPassword }) {
+                    Icon(
+                        imageVector = if (showPassword) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                        contentDescription = "Toggle Password"
+                    )
+                }
+            },
+            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { focusManager.clearFocus() }
+            ),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequesterPass)
+                .testTag("email_password_field")
+        )
+
+        AnimatedVisibility(visible = errorMessage != null) {
+            Column {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = errorMessage ?: "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        // Login Button
+        Button(
+            onClick = {
+                focusManager.clearFocus()
+                isLoading = true
+                errorMessage = null
+                viewModel.loginWithEmail(email, password) { success, msg ->
+                    isLoading = false
+                    if (!success) {
+                        errorMessage = msg
+                    } else {
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("login_submit_button")
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Text(
+                    text = "লগইন",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Create New Account Text Button
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = "কোনো অ্যাকাউন্ট নেই? ",
+                style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF6B7280))
+            )
+            Text(
+                text = "নতুন অ্যাকাউন্ট খুলুন",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = Color(0xFF4F46E5),
+                    fontWeight = FontWeight.Bold
+                ),
+                modifier = Modifier
+                    .clickable {
+                        viewModel.navigateAuth(AuthScreenState.EMAIL_SIGNUP)
+                    }
+                    .testTag("create_new_account_link")
+            )
+        }
+    }
+}
+
+// ======================================================================
+// 3. EMAIL SIGNUP SCREEN (Step 1: Complete details & Password criteria)
+// ======================================================================
+@Composable
+fun EmailSignupScreen(
+    viewModel: PolyViewModel,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var fullName by remember { mutableStateOf(viewModel.signupFullName.value) }
+    var email by remember { mutableStateOf(viewModel.signupEmail.value) }
+    var mobile by remember { mutableStateOf(viewModel.signupMobile.value) }
+    var classRoll by remember { mutableStateOf(viewModel.signupClassRoll.value) }
+    var password by remember { mutableStateOf(viewModel.signupPassword.value) }
+    var confirmPassword by remember { mutableStateOf(viewModel.signupConfirmPassword.value) }
+    var showPassword by remember { mutableStateOf(false) }
+
+    val selectedPolytechnic by viewModel.signupSelectedPolytechnic.collectAsStateWithLifecycle()
+    val selectedDepartment by viewModel.signupSelectedDepartment.collectAsStateWithLifecycle()
+    val selectedSemester by viewModel.signupSelectedSemester.collectAsStateWithLifecycle()
+
+    var showPolytechnicDialog by remember { mutableStateOf(false) }
+    var showDepartmentDialog by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val passCriteria = remember(password) {
+        viewModel.checkPasswordCriteria(password)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        // Top Back Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { viewModel.navigateAuth(AuthScreenState.EMAIL_LOGIN) }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color(0xFF1F2937)
+                )
+            }
+            Text(
+                text = "নতুন অ্যাকাউন্ট তৈরি (ধাপ ১/২)",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1F2937)
+                )
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Full Name
+        OutlinedTextField(
+            value = fullName,
+            onValueChange = { fullName = it },
+            label = { Text("শিক্ষার্থীর পূর্ণ নাম *") },
+            placeholder = { Text("উদা: মোহাম্মদ তানভীর") },
+            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF4F46E5)) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("signup_fullname_field")
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Email
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("ইমেইল ঠিকানা *") },
+            placeholder = { Text("tanvir@gmail.com") },
+            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = Color(0xFF4F46E5)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("signup_email_field")
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Mobile Number
+        OutlinedTextField(
+            value = mobile,
+            onValueChange = { mobile = it },
+            label = { Text("মোবাইল নম্বর *") },
+            placeholder = { Text("01XXXXXXXXX") },
+            leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = Color(0xFF4F46E5)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("signup_mobile_field")
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Polytechnic Selection Card (Popup selection required)
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
+            border = BorderStroke(1.dp, if (selectedPolytechnic != null) Color(0xFF4F46E5) else Color(0xFFE5E7EB)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showPolytechnicDialog = true }
+                .testTag("signup_polytechnic_selector")
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.School,
+                    contentDescription = null,
+                    tint = if (selectedPolytechnic != null) Color(0xFF4F46E5) else Color(0xFF9CA3AF)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "পলিটেকনিক ইনস্টিটিউট *",
+                        style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF6B7280))
+                    )
+                    Text(
+                        text = selectedPolytechnic?.nameBn ?: "পলিটেকনিক নির্বাচন করতে ট্যাপ করুন",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (selectedPolytechnic != null) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selectedPolytechnic != null) Color(0xFF1F2937) else Color(0xFF9CA3AF)
+                        )
+                    )
+                }
+                Text(
+                    text = if (selectedPolytechnic != null) "পরিবর্তন" else "বাছুন",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF4F46E5)
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Department Selection Card
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
+            border = BorderStroke(1.dp, if (selectedDepartment != null) Color(0xFF4F46E5) else Color(0xFFE5E7EB)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showDepartmentDialog = true }
+                .testTag("signup_department_selector")
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AccountBalance,
+                    contentDescription = null,
+                    tint = if (selectedDepartment != null) Color(0xFF4F46E5) else Color(0xFF9CA3AF)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ডিপার্টমেন্ট / টেকনোলজি *",
+                        style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF6B7280))
+                    )
+                    Text(
+                        text = selectedDepartment?.nameBn ?: "ডিপার্টমেন্ট নির্বাচন করতে ট্যাপ করুন",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (selectedDepartment != null) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selectedDepartment != null) Color(0xFF1F2937) else Color(0xFF9CA3AF)
+                        )
+                    )
+                }
+                Text(
+                    text = if (selectedDepartment != null) "পরিবর্তন" else "বাছুন",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF4F46E5)
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Semester Chips
+        Text(
+            text = "বর্তমান সেমিস্টার *",
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF374151)
+            )
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        val semesterBangla = listOf("১ম", "২য়", "৩য়", "৪র্থ", "৫ম", "৬ষ্ঠ", "৭ম", "৮ম")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(8) { idx ->
+                val semNumber = idx + 1
+                val isSelected = selectedSemester == semNumber
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { viewModel.setSignupSelectedSemester(semNumber) },
+                    label = { Text("${semesterBangla[idx]} সেমিস্টার") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(0xFF4F46E5),
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Class Roll
+        OutlinedTextField(
+            value = classRoll,
+            onValueChange = { classRoll = it },
+            label = { Text("ক্লাস রোল নম্বর *") },
+            placeholder = { Text("উদা: 642018") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("signup_class_roll_field")
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Password with conditions: Capital, Small, Number, Special Character
+        OutlinedTextField(
+            value = password,
+            onValueChange = {
+                password = it
+                errorMessage = null
+            },
+            label = { Text("পাসওয়ার্ড *") },
+            placeholder = { Text("গোপন পাসওয়ার্ড") },
+            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF4F46E5)) },
+            trailingIcon = {
+                IconButton(onClick = { showPassword = !showPassword }) {
+                    Icon(
+                        imageVector = if (showPassword) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                        contentDescription = null
+                    )
+                }
+            },
+            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("signup_password_field")
+        )
+
+        // Password Conditions Badge Chips
+        Spacer(modifier = Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFFF9FAFB))
+                .padding(10.dp)
+        ) {
+            Text(
+                text = "পাসওয়ার্ডের প্রয়োজনীয় শর্তসমূহ:",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = Color(0xFF4B5563))
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ConditionTag("বড় হাত (A-Z)", passCriteria.hasCapital)
+                ConditionTag("ছোট হাত (a-z)", passCriteria.hasSmall)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ConditionTag("সংখ্যা (0-9)", passCriteria.hasDigit)
+                ConditionTag("স্পেশাল (!@#$)", passCriteria.hasSpecial)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Confirm Password
+        OutlinedTextField(
+            value = confirmPassword,
+            onValueChange = {
+                confirmPassword = it
+                errorMessage = null
+            },
+            label = { Text("কনফার্ম পাসওয়ার্ড *") },
+            placeholder = { Text("পাসওয়ার্ড পুনরায় লিখুন") },
+            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = Color(0xFF4F46E5)) },
+            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("signup_confirm_password_field")
+        )
+
+        AnimatedVisibility(visible = errorMessage != null) {
+            Column {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = errorMessage ?: "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // Continue Button to Step 2 (Photo Upload)
+        Button(
+            onClick = {
+                errorMessage = null
+                viewModel.prepareEmailSignup(
+                    fullName = fullName,
+                    email = email,
+                    mobile = mobile,
+                    classRoll = classRoll,
+                    pass = password,
+                    confirmPass = confirmPassword
+                ) { ok, msg ->
+                    if (!ok) {
+                        errorMessage = msg
+                    }
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("signup_step1_continue_button")
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "পরবর্তী ধাপ (প্রোফাইল ছবি)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+
+    // Polytechnic Selection Popup Dialog
+    if (showPolytechnicDialog) {
+        PolytechnicPickerDialog(
+            onSelect = { institute ->
+                viewModel.setSignupSelectedPolytechnic(institute)
+                showPolytechnicDialog = false
+            },
+            onDismiss = { showPolytechnicDialog = false }
+        )
+    }
+
+    // Department Selection Popup Dialog
+    if (showDepartmentDialog) {
+        DepartmentPickerDialog(
+            onSelect = { dept ->
+                viewModel.setSignupSelectedDepartment(dept)
+                showDepartmentDialog = false
+            },
+            onDismiss = { showDepartmentDialog = false }
+        )
+    }
+}
+
+// ======================================================================
+// 4. GOOGLE VERIFICATION SCREEN (For customVerified == false Google Users)
+// ======================================================================
+@Composable
+fun GoogleVerificationScreen(
+    viewModel: PolyViewModel,
+    modifier: Modifier = Modifier
+) {
+    val pendingGoogleUser by viewModel.pendingGoogleUser.collectAsStateWithLifecycle()
+    var fullName by remember { mutableStateOf(viewModel.signupFullName.value) }
+    var mobile by remember { mutableStateOf(viewModel.signupMobile.value) }
+    var classRoll by remember { mutableStateOf(viewModel.signupClassRoll.value) }
+
+    val selectedPolytechnic by viewModel.signupSelectedPolytechnic.collectAsStateWithLifecycle()
+    val selectedDepartment by viewModel.signupSelectedDepartment.collectAsStateWithLifecycle()
+    val selectedSemester by viewModel.signupSelectedSemester.collectAsStateWithLifecycle()
+
+    var showPolytechnicDialog by remember { mutableStateOf(false) }
+    var showDepartmentDialog by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { viewModel.navigateAuth(AuthScreenState.WELCOME) }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+            Text(
+                text = "পলিটেকনিক প্রোফাইল ভেরিফিকেশন",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1F2937)
+                )
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Google Verified Banner
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
+            border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GoogleLogoIcon(modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "গুগল অ্যাকাউন্ট সংযুক্ত হয়েছে",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1E40AF)
+                        )
+                    )
+                    Text(
+                        text = pendingGoogleUser?.email ?: viewModel.signupEmail.value,
+                        style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF3B82F6))
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Full Name (pre-filled from Google)
+        OutlinedTextField(
+            value = fullName,
+            onValueChange = { fullName = it },
+            label = { Text("পূর্ণ নাম *") },
+            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = Color(0xFF4F46E5)) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("google_verify_fullname_field")
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Mobile Number
+        OutlinedTextField(
+            value = mobile,
+            onValueChange = { mobile = it },
+            label = { Text("মোবাইল নম্বর *") },
+            placeholder = { Text("01XXXXXXXXX") },
+            leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, tint = Color(0xFF4F46E5)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("google_verify_mobile_field")
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Polytechnic Popup Card
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
+            border = BorderStroke(1.dp, if (selectedPolytechnic != null) Color(0xFF4F46E5) else Color(0xFFE5E7EB)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showPolytechnicDialog = true }
+                .testTag("google_verify_polytechnic_selector")
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.School,
+                    contentDescription = null,
+                    tint = if (selectedPolytechnic != null) Color(0xFF4F46E5) else Color(0xFF9CA3AF)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "পলিটেকনিক ইনস্টিটিউট *",
+                        style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF6B7280))
+                    )
+                    Text(
+                        text = selectedPolytechnic?.nameBn ?: "পলিটেকনিক নির্বাচন করতে ট্যাপ করুন",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (selectedPolytechnic != null) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selectedPolytechnic != null) Color(0xFF1F2937) else Color(0xFF9CA3AF)
+                        )
+                    )
+                }
+                Text(
+                    text = if (selectedPolytechnic != null) "পরিবর্তন" else "বাছুন",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF4F46E5)
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Department Popup Card
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
+            border = BorderStroke(1.dp, if (selectedDepartment != null) Color(0xFF4F46E5) else Color(0xFFE5E7EB)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showDepartmentDialog = true }
+                .testTag("google_verify_department_selector")
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AccountBalance,
+                    contentDescription = null,
+                    tint = if (selectedDepartment != null) Color(0xFF4F46E5) else Color(0xFF9CA3AF)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ডিপার্টমেন্ট / টেকনোলজি *",
+                        style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFF6B7280))
+                    )
+                    Text(
+                        text = selectedDepartment?.nameBn ?: "ডিপার্টমেন্ট নির্বাচন করতে ট্যাপ করুন",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (selectedDepartment != null) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selectedDepartment != null) Color(0xFF1F2937) else Color(0xFF9CA3AF)
+                        )
+                    )
+                }
+                Text(
+                    text = if (selectedDepartment != null) "পরিবর্তন" else "বাছুন",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF4F46E5)
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // Semester Chips
+        Text(
+            text = "বর্তমান সেমিস্টার *",
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF374151)
+            )
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        val semesterBangla = listOf("১ম", "২য়", "৩য়", "৪র্থ", "৫ম", "৬ষ্ঠ", "৭ম", "৮ম")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(8) { idx ->
+                val semNumber = idx + 1
+                val isSelected = selectedSemester == semNumber
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { viewModel.setSignupSelectedSemester(semNumber) },
+                    label = { Text("${semesterBangla[idx]} সেমিস্টার") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(0xFF4F46E5),
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Class Roll
+        OutlinedTextField(
+            value = classRoll,
+            onValueChange = { classRoll = it },
+            label = { Text("ক্লাস রোল নম্বর *") },
+            placeholder = { Text("উদা: 642018") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().testTag("google_verify_class_roll_field")
+        )
+
+        AnimatedVisibility(visible = errorMessage != null) {
+            Column {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = errorMessage ?: "",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        Button(
+            onClick = {
+                errorMessage = null
+                viewModel.prepareGoogleVerification(
+                    fullName = fullName,
+                    mobile = mobile,
+                    classRoll = classRoll
+                ) { ok, msg ->
+                    if (!ok) {
+                        errorMessage = msg
+                    }
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("google_verify_continue_button")
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "পরবর্তী ধাপ (প্রোফাইল ছবি)",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+
+    if (showPolytechnicDialog) {
+        PolytechnicPickerDialog(
+            onSelect = { institute ->
+                viewModel.setSignupSelectedPolytechnic(institute)
+                showPolytechnicDialog = false
+            },
+            onDismiss = { showPolytechnicDialog = false }
+        )
+    }
+
+    if (showDepartmentDialog) {
+        DepartmentPickerDialog(
+            onSelect = { dept ->
+                viewModel.setSignupSelectedDepartment(dept)
+                showDepartmentDialog = false
+            },
+            onDismiss = { showDepartmentDialog = false }
+        )
+    }
+}
+
+// ======================================================================
+// 5. PROFILE PHOTO UPLOAD SCREEN (Step 2: Camera / Gallery -> Signup -> Home)
+// ======================================================================
+@Composable
+fun ProfilePhotoUploadScreen(
+    viewModel: PolyViewModel,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var avatarUriString by remember { mutableStateOf(viewModel.signupAvatarUri.value) }
+    var capturedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    // Camera Launcher - Takes picture directly without saving to user's gallery
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            capturedBitmap = bitmap
+            val savedPath = saveBitmapToLocalPrivateFile(context, bitmap)
+            avatarUriString = savedPath
+        }
+    }
+
+    // Photo Picker Launcher
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            capturedBitmap = null
+            avatarUriString = uri.toString()
         }
     }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.White)
             .imePadding()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // [USER REQUIREMENT]: কিন্তু এই from এর উপরেই থাকবে আমার অ্যাকাউন্ট আছে, লগইন করুন লেখা আসবে।
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { viewModel.navigateAuth(AuthScreenState.LOGIN) }
-                .testTag("step2_top_already_have_account_card"),
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = BlicoraCyan.copy(alpha = 0.15f)
-            ),
-            border = CardDefaults.outlinedCardBorder().copy(
-                brush = Brush.horizontalGradient(listOf(BlicoraCyan.copy(alpha = 0.4f), BlicoraPurple.copy(alpha = 0.3f)))
-            )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth()
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = {
+                    if (viewModel.isGoogleVerificationFlow.value) {
+                        viewModel.navigateAuth(AuthScreenState.GOOGLE_VERIFY)
+                    } else {
+                        viewModel.navigateAuth(AuthScreenState.EMAIL_SIGNUP)
+                    }
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                }
+                Text(
+                    text = "প্রোফাইল ছবি আপলোড (ধাপ ২/২)",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1F2937)
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "আপনার প্রোফাইল ছবি যুক্ত করুন",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1F2937)
+                )
+            )
+
+            Text(
+                text = "ক্যাম্পাস ও বন্ধুদের মাঝে পরিচিতির জন্য আপনার সুন্দর একটি ছবি নির্বাচন করুন",
+                style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF6B7280)),
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            // Profile Avatar Display Box
+            Box(
+                modifier = Modifier
+                    .size(140.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFEEF2FF))
+                    .border(3.dp, Color(0xFF4F46E5), CircleShape)
+                    .shadow(4.dp, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (capturedBitmap != null) {
+                    Image(
+                        bitmap = capturedBitmap!!.asImageBitmap(),
+                        contentDescription = "Profile Photo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (avatarUriString.isNotBlank()) {
+                    AsyncImage(
+                        model = avatarUriString,
+                        contentDescription = "Profile Photo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = Color(0xFF4F46E5),
+                        modifier = Modifier.size(70.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(26.dp))
+
+            // Camera & Gallery Upload Buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { cameraLauncher.launch(null) },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.2.dp, Color(0xFF4F46E5)),
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("avatar_camera_button")
+                ) {
+                    Icon(Icons.Default.CameraAlt, contentDescription = null, tint = Color(0xFF4F46E5), modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("ক্যামেরা", color = Color(0xFF4F46E5), fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        photoPickerLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.2.dp, Color(0xFF4F46E5)),
+                    modifier = Modifier.weight(1f).height(48.dp).testTag("avatar_gallery_button")
+                ) {
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = Color(0xFF4F46E5), modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("গ্যালারি", color = Color(0xFF4F46E5), fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Offline Privacy Notice
+            Card(
+                shape = RoundedCornerShape(10.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
+                border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.VerifiedUser,
+                        contentDescription = null,
+                        tint = Color(0xFF10B981),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "🔒 ছবি আপনার ডিভাইসে সম্পূর্ণ অফলাইনে সংরক্ষিত থাকবে, ক্লাউডে আপলোড হবে না।",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.5.sp,
+                            color = Color(0xFF4B5563)
+                        )
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = errorMessage != null) {
+                Column {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = errorMessage ?: "",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+
+        // Final Signup Button -> Direct to Home!
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(
+                onClick = {
+                    isLoading = true
+                    errorMessage = null
+                    viewModel.completeSignupWithPhoto(avatarUriString) { success, msg ->
+                        isLoading = false
+                        if (!success) {
+                            errorMessage = msg
+                        } else {
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5)),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .height(52.dp)
+                    .testTag("signup_final_submit_button")
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Login,
-                        contentDescription = null,
-                        tint = BlicoraCyan,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                } else {
                     Text(
-                        text = "আমার অ্যাকাউন্ট আছে, লগইন করুন",
-                        style = MaterialTheme.typography.titleSmall.copy(
+                        text = "Signup সম্পন্ন করুন",
+                        style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = BlicoraCyan
+                            fontSize = 16.sp
                         )
                     )
                 }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+// ======================================================================
+// HELPER COMPOSABLES & DIALOGS
+// ======================================================================
+
+@Composable
+private fun FeaturePill(
+    icon: ImageVector,
+    title: String,
+    gradient: List<Color>,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Brush.linearGradient(gradient)),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
-                    imageVector = Icons.Default.ArrowForward,
+                    imageVector = icon,
                     contentDescription = null,
-                    tint = BlicoraCyan,
-                    modifier = Modifier.size(16.dp)
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                    color = Color(0xFF1F2937)
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(14.dp))
+@Composable
+private fun ConditionTag(label: String, isMet: Boolean) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(vertical = 1.dp)
+    ) {
+        Icon(
+            imageVector = if (isMet) Icons.Default.CheckCircle else Icons.Default.Clear,
+            contentDescription = null,
+            tint = if (isMet) Color(0xFF16A34A) else Color(0xFF9CA3AF),
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                fontWeight = if (isMet) FontWeight.Bold else FontWeight.Normal,
+                color = if (isMet) Color(0xFF15803D) else Color(0xFF6B7280)
+            )
+        )
+    }
+}
 
-        // Selected Institution Summary Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+@Composable
+fun GoogleLogoIcon(modifier: Modifier = Modifier) {
+    // Vector Google 4-Color 'G' drawn directly with Canvas (Zero PNG / APK bloat)
+    Canvas(modifier = modifier) {
+        val width = size.width
+        val height = size.height
+        val center = Offset(width / 2f, height / 2f)
+        val radius = width * 0.42f
+        val strokeWidth = width * 0.18f
+
+        // Red (Top arc)
+        drawArc(
+            color = Color(0xFFEA4335),
+            startAngle = 180f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(strokeWidth, cap = StrokeCap.Butt)
+        )
+
+        // Yellow (Left arc)
+        drawArc(
+            color = Color(0xFFFBBC05),
+            startAngle = 120f,
+            sweepAngle = 60f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(strokeWidth, cap = StrokeCap.Butt)
+        )
+
+        // Green (Bottom arc)
+        drawArc(
+            color = Color(0xFF34A853),
+            startAngle = 30f,
+            sweepAngle = 90f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(strokeWidth, cap = StrokeCap.Butt)
+        )
+
+        // Blue (Right arc & Horizontal Bar)
+        drawArc(
+            color = Color(0xFF4285F4),
+            startAngle = -45f,
+            sweepAngle = 75f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius, center.y - radius),
+            size = Size(radius * 2, radius * 2),
+            style = Stroke(strokeWidth, cap = StrokeCap.Butt)
+        )
+
+        // Blue horizontal crossbar
+        drawLine(
+            color = Color(0xFF4285F4),
+            start = Offset(center.x - strokeWidth * 0.2f, center.y),
+            end = Offset(center.x + radius + strokeWidth * 0.45f, center.y),
+            strokeWidth = strokeWidth * 0.95f,
+            cap = StrokeCap.Square
+        )
+    }
+}
+
+// Dialog for choosing Polytechnic Institute with Search and Tab filtering
+@Composable
+fun PolytechnicPickerDialog(
+    onSelect: (PolytechnicInstitute) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedType by remember { mutableStateOf("সরকারি") }
+
+    val allList = remember(selectedType) {
+        PolytechnicDirectory.institutes.filter { it.typeBn == selectedType }
+    }
+
+    val filteredList = remember(allList, searchQuery) {
+        if (searchQuery.isBlank()) allList
+        else allList.filter {
+            it.nameBn.contains(searchQuery, ignoreCase = true) ||
+                it.district.contains(searchQuery, ignoreCase = true) ||
+                it.nameEn.contains(searchQuery, ignoreCase = true)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "পলিটেকনিক নির্বাচন করুন",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Type Switcher
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = BlicoraCyan.copy(alpha = 0.2f)
-                    ) {
-                        Text(
-                            text = "${selectedPolytechnic?.typeBn ?: "পলিটেকনিক"}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = BlicoraCyan,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    FilterChip(
+                        selected = selectedType == "সরকারি",
+                        onClick = { selectedType = "সরকারি" },
+                        label = { Text("সরকারি (${PolytechnicDirectory.institutes.count { it.typeBn == "সরকারি" }})") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFF4F46E5),
+                            selectedLabelColor = Color.White
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = selectedType == "বেসরকারি",
+                        onClick = { selectedType = "বেসরকারি" },
+                        label = { Text("বেসরকারি") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFF4F46E5),
+                            selectedLabelColor = Color.White
                         )
-                    }
-
-                    TextButton(
-                        onClick = { viewModel.navigateAuth(AuthScreenState.SIGNUP_STEP_1) },
-                        modifier = Modifier.height(30.dp)
-                    ) {
-                        Text("পরিবর্তন করুন", fontSize = 11.sp, color = BlicoraCyan)
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = selectedPolytechnic?.nameBn ?: "",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "${selectedDepartment?.nameBn} • ${selectedSemester}ম পর্ব",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = BlicoraElectricBlue
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "শিক্ষার্থীর ব্যক্তিগত তথ্য ও পাসওয়ার্ড (ধাপ ২/২)",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // 1. পুরো নাম
-        OutlinedTextField(
-            value = fullName,
-            onValueChange = { fullName = it },
-            label = { Text("পুরো নাম (Full Name) *") },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = BlicoraCyan
-                )
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Text,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = {
-                    focusRequesterClassRoll.requestFocus()
-                    coroutineScope.launch { scrollState.animateScrollTo(200) }
-                }
-            ),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("signup_full_name_field")
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // 2. ক্লাস রোল ও ৩. এসএসসি বোর্ড রোল
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = classRoll,
-                onValueChange = { classRoll = it },
-                label = { Text("ক্লাস রোল *") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = {
-                        focusRequesterSscRoll.requestFocus()
-                        coroutineScope.launch { scrollState.animateScrollTo(350) }
-                    }
-                ),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequesterClassRoll)
-                    .testTag("signup_class_roll_field")
-            )
-
-            OutlinedTextField(
-                value = sscBoardRoll,
-                onValueChange = { sscBoardRoll = it },
-                label = { Text("এসএসসি রোল *") },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
-                ),
-                keyboardActions = KeyboardActions(
-                    onNext = {
-                        focusRequesterMobile.requestFocus()
-                        coroutineScope.launch { scrollState.animateScrollTo(500) }
-                    }
-                ),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequesterSscRoll)
-                    .testTag("signup_ssc_board_roll_field")
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // 4. সক্রিয় মোবাইল নম্বর
-        OutlinedTextField(
-            value = mobile,
-            onValueChange = { mobile = it },
-            label = { Text("সক্রিয় মোবাইল নম্বর *") },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Phone,
-                    contentDescription = null,
-                    tint = BlicoraCyan
-                )
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Phone,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = {
-                    focusRequesterEmail.requestFocus()
-                    coroutineScope.launch { scrollState.animateScrollTo(650) }
-                }
-            ),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequesterMobile)
-                .testTag("signup_mobile_field")
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // 5. ইমেইল
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("ইমেইল অ্যাড্রেস *") },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Email,
-                    contentDescription = null,
-                    tint = BlicoraCyan
-                )
-            },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = {
-                    focusRequesterPass.requestFocus()
-                    coroutineScope.launch { scrollState.animateScrollTo(800) }
-                }
-            ),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequesterEmail)
-                .testTag("signup_email_field")
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // 6. পাসওয়ার্ড
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("পাসওয়ার্ড *") },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = BlicoraCyan
-                )
-            },
-            trailingIcon = {
-                IconButton(onClick = { showPassword = !showPassword }) {
-                    Icon(
-                        imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = "Toggle password"
                     )
                 }
-            },
-            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Next
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = {
-                    focusRequesterConfirmPass.requestFocus()
-                    coroutineScope.launch { scrollState.animateScrollTo(950) }
-                }
-            ),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequesterPass)
-                .testTag("signup_password_field")
-        )
 
-        Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-        // 7. কনফার্ম পাসওয়ার্ড (With ImeAction.Done to trigger signup immediately!)
-        OutlinedTextField(
-            value = confirmPassword,
-            onValueChange = { confirmPassword = it },
-            label = { Text("পাসওয়ার্ড নিশ্চিত করুন *") },
-            leadingIcon = {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = BlicoraCyan
+                // Search field
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("নাম বা জেলা দিয়ে খুঁজুন...") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
-            },
-            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = { triggerSignup() }
-            ),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequesterConfirmPass)
-                .testTag("signup_confirm_password_field")
-        )
 
-        if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 340.dp)
+                ) {
+                    items(count = filteredList.size) { idx ->
+                        val institute = filteredList[idx]
+                        Card(
+                            shape = RoundedCornerShape(10.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
+                            border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable { onSelect(institute) }
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = institute.nameBn,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1F2937)
+                                    )
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "জেলা: ${institute.district} • ${institute.typeBn}",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF6B7280))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("বন্ধ করুন")
+            }
+        }
+    )
+}
+
+// Dialog for choosing Department
+@Composable
+fun DepartmentPickerDialog(
+    onSelect: (DepartmentItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var searchQuery by remember { mutableStateOf("") }
+    val categories = PolytechnicDirectory.departmentCategories
+
+    val allDepts = remember {
+        categories.flatMap { it.departments }
+    }
+
+    val filteredDepts = remember(searchQuery) {
+        if (searchQuery.isBlank()) allDepts
+        else allDepts.filter {
+            it.nameBn.contains(searchQuery, ignoreCase = true) ||
+                it.nameEn.contains(searchQuery, ignoreCase = true) ||
+                it.shortName.contains(searchQuery, ignoreCase = true)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
             Text(
-                text = errorMessage ?: "",
-                style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.error)
+                text = "ডিপার্টমেন্ট নির্বাচন করুন",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("ডিপার্টমেন্ট খুঁজুন (CST, Civil, ইত্যাদি)...") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 340.dp)
+                ) {
+                    items(count = filteredDepts.size) { idx ->
+                        val dept = filteredDepts[idx]
+                        Card(
+                            shape = RoundedCornerShape(10.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFF9FAFB)),
+                            border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                                .clickable { onSelect(dept) }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFEEF2FF)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dept.shortName.take(3),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF4F46E5),
+                                            fontSize = 9.sp
+                                        )
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = dept.nameBn,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF1F2937)
+                                        )
+                                    )
+                                    Text(
+                                        text = dept.nameEn,
+                                        style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF6B7280))
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("বন্ধ করুন")
+            }
         }
+    )
+}
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Complete Signup Button
-        Button(
-            onClick = { triggerSignup() },
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("signup_submit_button")
-        ) {
-            Icon(imageVector = Icons.Default.Check, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "সাইনআপ সম্পন্ন করুন",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-            )
+// Saves camera captured bitmap to a local private app file
+private fun saveBitmapToLocalPrivateFile(context: Context, bitmap: Bitmap): String {
+    return try {
+        val file = File(context.filesDir, "avatar_${System.currentTimeMillis()}.jpg")
+        FileOutputStream(file).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
         }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Back to Step 1 Button
-        OutlinedButton(
-            onClick = { viewModel.navigateAuth(AuthScreenState.SIGNUP_STEP_1) },
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("signup_back_to_step1_button")
-        ) {
-            Icon(imageVector = Icons.Default.ArrowBack, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("আগের ধাপে ফিরে যান")
-        }
-
-        // Generous bottom spacing for comfortable typing above soft keyboard
-        Spacer(modifier = Modifier.height(120.dp))
+        file.absolutePath
+    } catch (e: Exception) {
+        ""
     }
 }

@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,6 +11,7 @@ import com.example.util.RoutineNotificationScheduler
 import kotlinx.coroutines.Dispatchers
 import com.example.data.model.AppNotificationItem
 import com.example.data.model.AuraAiModelSpec
+import com.example.data.model.AuraChatSession
 import com.example.data.model.AuraMessage
 import com.example.data.model.BlipContact
 import com.example.data.model.BtebGrade
@@ -67,9 +69,24 @@ data class SubjectGradeInput(
 )
 
 enum class AuthScreenState {
+    WELCOME,
+    EMAIL_LOGIN,
+    EMAIL_SIGNUP,
+    GOOGLE_VERIFY,
+    PHOTO_UPLOAD,
     LOGIN,
     SIGNUP_STEP_1,
     SIGNUP_STEP_2
+}
+
+data class PasswordCriteria(
+    val hasMinLength: Boolean,
+    val hasCapital: Boolean,
+    val hasSmall: Boolean,
+    val hasDigit: Boolean,
+    val hasSpecial: Boolean
+) {
+    val isValid: Boolean get() = hasCapital && hasSmall && hasDigit && hasSpecial && hasMinLength
 }
 
 class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
@@ -98,14 +115,30 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         initialValue = null
     )
 
-    private val _authScreenState = MutableStateFlow(AuthScreenState.LOGIN)
+    private val _authScreenState = MutableStateFlow(AuthScreenState.WELCOME)
     val authScreenState: StateFlow<AuthScreenState> = _authScreenState.asStateFlow()
 
     fun navigateAuth(state: AuthScreenState) {
         _authScreenState.value = state
     }
 
-    // Signup Step 1 In-Progress Data
+    // Google verification flow flag
+    private val _isGoogleVerificationFlow = MutableStateFlow(false)
+    val isGoogleVerificationFlow: StateFlow<Boolean> = _isGoogleVerificationFlow.asStateFlow()
+
+    private val _pendingGoogleUser = MutableStateFlow<UserProfile?>(null)
+    val pendingGoogleUser: StateFlow<UserProfile?> = _pendingGoogleUser.asStateFlow()
+
+    // Signup / Verification In-Progress Data
+    val signupFullName = MutableStateFlow("")
+    val signupEmail = MutableStateFlow("")
+    val signupMobile = MutableStateFlow("")
+    val signupPassword = MutableStateFlow("")
+    val signupConfirmPassword = MutableStateFlow("")
+    val signupClassRoll = MutableStateFlow("")
+    val signupAvatarUri = MutableStateFlow("")
+    val signupAvatarBitmap = MutableStateFlow<Bitmap?>(null)
+
     private val _signupPolytechnicType = MutableStateFlow<String?>("সরকারি")
     val signupPolytechnicType: StateFlow<String?> = _signupPolytechnicType.asStateFlow()
 
@@ -137,26 +170,220 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         _signupSelectedSemester.value = sem
     }
 
-    // Authentication Actions
+    fun checkPasswordCriteria(password: String): PasswordCriteria {
+        return PasswordCriteria(
+            hasMinLength = password.length >= 6,
+            hasCapital = password.any { it.isUpperCase() },
+            hasSmall = password.any { it.isLowerCase() },
+            hasDigit = password.any { it.isDigit() },
+            hasSpecial = password.any { !it.isLetterOrDigit() }
+        )
+    }
+
+    // 1. Google Sign-In Result Handler
+    fun handleGoogleAccountResult(
+        email: String,
+        displayName: String,
+        photoUrl: String,
+        onDirectSuccess: () -> Unit,
+        onNeedVerification: () -> Unit
+    ) {
+        viewModelScope.launch {
+            val (user, isVerified) = repository.handleGoogleAccount(email, displayName, photoUrl)
+            if (isVerified) {
+                _pendingGoogleUser.value = null
+                _isGoogleVerificationFlow.value = false
+                onDirectSuccess()
+            } else {
+                _pendingGoogleUser.value = user
+                _isGoogleVerificationFlow.value = true
+                signupFullName.value = user.fullName
+                signupEmail.value = user.email
+                signupAvatarUri.value = user.avatarUri
+                _authScreenState.value = AuthScreenState.GOOGLE_VERIFY
+                onNeedVerification()
+            }
+        }
+    }
+
+    // 2. Email Login Action
+    fun loginWithEmail(
+        email: String,
+        pass: String,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        if (email.isBlank() || pass.isBlank()) {
+            onResult(false, "ইমেইল ও পাসওয়ার্ড প্রদান করুন")
+            return
+        }
+
+        viewModelScope.launch {
+            val user = repository.loginWithEmail(email, pass)
+            if (user != null) {
+                onResult(true, "লগইন সফল হয়েছে!")
+            } else {
+                onResult(false, "ইমেইল বা পাসওয়ার্ড সঠিক নয়")
+            }
+        }
+    }
+
+    // 3. Prepare Email Signup Step 1
+    fun prepareEmailSignup(
+        fullName: String,
+        email: String,
+        mobile: String,
+        classRoll: String,
+        pass: String,
+        confirmPass: String,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        if (fullName.isBlank() || email.isBlank() || mobile.isBlank() || classRoll.isBlank() || pass.isBlank() || confirmPass.isBlank()) {
+            onResult(false, "সকল তথ্য পূরণ করা আবশ্যক")
+            return
+        }
+        if (!email.contains("@") || !email.contains(".")) {
+            onResult(false, "সঠিক ইমেইল ঠিকানা দিন")
+            return
+        }
+        if (mobile.length < 10) {
+            onResult(false, "সঠিক মোবাইল নম্বর দিন (কমপক্ষে ১০ ডিজিট)")
+            return
+        }
+        if (_signupSelectedPolytechnic.value == null) {
+            onResult(false, "পলিটেকনিক নির্বাচন করুন")
+            return
+        }
+        if (_signupSelectedDepartment.value == null) {
+            onResult(false, "ডিপার্টমেন্ট নির্বাচন করুন")
+            return
+        }
+        val criteria = checkPasswordCriteria(pass)
+        if (!criteria.isValid) {
+            onResult(false, "পাসওয়ার্ডে অন্তত ১টি ক্যাপিটাল, ১টি স্মল, ১টি সংখ্যা ও ১টি স্পেশাল ক্যারেক্টার থাকা আবশ্যক")
+            return
+        }
+        if (pass != confirmPass) {
+            onResult(false, "পাসওয়ার্ড ও কনফার্ম পাসওয়ার্ড মিলছে না")
+            return
+        }
+
+        signupFullName.value = fullName.trim()
+        signupEmail.value = email.trim()
+        signupMobile.value = mobile.trim()
+        signupClassRoll.value = classRoll.trim()
+        signupPassword.value = pass
+        signupConfirmPassword.value = confirmPass
+        _isGoogleVerificationFlow.value = false
+
+        _authScreenState.value = AuthScreenState.PHOTO_UPLOAD
+        onResult(true, "")
+    }
+
+    // 4. Prepare Google Verification Form
+    fun prepareGoogleVerification(
+        fullName: String,
+        mobile: String,
+        classRoll: String,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        if (fullName.isBlank()) {
+            onResult(false, "আপনার নাম প্রদান করুন")
+            return
+        }
+        if (mobile.isBlank() || mobile.length < 10) {
+            onResult(false, "সঠিক মোবাইল নম্বর প্রদান করুন")
+            return
+        }
+        if (_signupSelectedPolytechnic.value == null) {
+            onResult(false, "পলিটেকনিক নির্বাচন করুন")
+            return
+        }
+        if (_signupSelectedDepartment.value == null) {
+            onResult(false, "ডিপার্টমেন্ট নির্বাচন করুন")
+            return
+        }
+        if (classRoll.isBlank()) {
+            onResult(false, "ক্লাস রোল নম্বর প্রদান করুন")
+            return
+        }
+
+        signupFullName.value = fullName.trim()
+        signupMobile.value = mobile.trim()
+        signupClassRoll.value = classRoll.trim()
+        _isGoogleVerificationFlow.value = true
+
+        _authScreenState.value = AuthScreenState.PHOTO_UPLOAD
+        onResult(true, "")
+    }
+
+    // 5. Complete Signup / Verification with Photo
+    fun completeSignupWithPhoto(
+        avatarUri: String,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        viewModelScope.launch {
+            val poly = _signupSelectedPolytechnic.value
+            val dept = _signupSelectedDepartment.value
+            if (poly == null || dept == null) {
+                onResult(false, "পলিটেকনিক বা ডিপার্টমেন্ট পাওয়া যায়নি")
+                return@launch
+            }
+
+            if (_isGoogleVerificationFlow.value) {
+                val pending = _pendingGoogleUser.value
+                if (pending != null) {
+                    repository.completeVerification(
+                        user = pending,
+                        fullName = signupFullName.value,
+                        mobile = signupMobile.value,
+                        polyName = poly.nameBn,
+                        polyType = poly.typeBn,
+                        district = poly.district,
+                        latitude = poly.latitude,
+                        longitude = poly.longitude,
+                        department = dept.nameBn,
+                        semester = _signupSelectedSemester.value,
+                        classRoll = signupClassRoll.value,
+                        avatarUri = avatarUri.ifBlank { signupAvatarUri.value }
+                    )
+                    _pendingGoogleUser.value = null
+                    onResult(true, "গুগল অ্যাকাউন্ট ভেরিফিকেশন সফল হয়েছে!")
+                    return@launch
+                }
+            }
+
+            // Email Signup
+            val newUser = UserProfile(
+                fullName = signupFullName.value,
+                classRoll = signupClassRoll.value,
+                mobile = signupMobile.value,
+                email = signupEmail.value,
+                password = signupPassword.value,
+                polytechnicName = poly.nameBn,
+                polytechnicType = poly.typeBn,
+                district = poly.district,
+                latitude = poly.latitude,
+                longitude = poly.longitude,
+                departmentName = dept.nameBn,
+                semester = _signupSelectedSemester.value,
+                avatarUri = avatarUri,
+                customVerified = true,
+                authProvider = "email",
+                isLoggedIn = true
+            )
+            repository.signup(newUser)
+            onResult(true, "অ্যাকাউন্ট তৈরি সফল হয়েছে!")
+        }
+    }
+
+    // Backward compatibility helper
     fun login(
         identifier: String,
         boardRoll: String,
         pass: String,
         onResult: (Boolean, String) -> Unit
     ) {
-        if (identifier.isBlank() || boardRoll.isBlank() || pass.isBlank()) {
-            onResult(false, "দয়া করে সকল তথ্য পূরণ করুন")
-            return
-        }
-
-        viewModelScope.launch {
-            val user = repository.login(identifier, boardRoll, pass)
-            if (user != null) {
-                onResult(true, "লগইন সফল হয়েছে!")
-            } else {
-                onResult(false, "ইমেইল/মোবাইল, এসএসসি বোর্ড রোল বা পাসওয়ার্ড সঠিক নয়")
-            }
-        }
+        loginWithEmail(identifier, pass, onResult)
     }
 
     fun completeSignup(
@@ -169,58 +396,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         confirmPass: String,
         onResult: (Boolean, String) -> Unit
     ) {
-        if (fullName.isBlank() || classRoll.isBlank() || sscBoardRoll.isBlank() ||
-            mobile.isBlank() || email.isBlank() || pass.isBlank() || confirmPass.isBlank()
-        ) {
-            onResult(false, "সকল তথ্য প্রদান করা আবশ্যক")
-            return
-        }
-
-        if (pass.length < 4) {
-            onResult(false, "পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে")
-            return
-        }
-
-        if (pass != confirmPass) {
-            onResult(false, "পাসওয়ার্ড ও কনফার্ম পাসওয়ার্ড মিলছে না")
-            return
-        }
-
-        val polytechnic = _signupSelectedPolytechnic.value
-        val department = _signupSelectedDepartment.value
-        val semester = _signupSelectedSemester.value
-
-        if (polytechnic == null) {
-            onResult(false, "পলিটেকনিক নির্বাচন করা হয়নি")
-            return
-        }
-
-        if (department == null) {
-            onResult(false, "ডিপার্টমেন্ট নির্বাচন করা হয়নি")
-            return
-        }
-
-        viewModelScope.launch {
-            val newUser = UserProfile(
-                fullName = fullName.trim(),
-                classRoll = classRoll.trim(),
-                sscBoardRoll = sscBoardRoll.trim(),
-                mobile = mobile.trim(),
-                email = email.trim(),
-                password = pass,
-                polytechnicName = polytechnic.nameBn,
-                polytechnicType = polytechnic.typeBn,
-                district = polytechnic.district,
-                latitude = polytechnic.latitude,
-                longitude = polytechnic.longitude,
-                departmentName = department.nameBn,
-                semester = semester,
-                isLoggedIn = true
-            )
-            repository.signup(newUser)
-            _authScreenState.value = AuthScreenState.LOGIN
-            onResult(true, "অ্যাকাউন্ট তৈরি সফল হয়েছে!")
-        }
+        prepareEmailSignup(fullName, email, mobile, classRoll, pass, confirmPass, onResult)
     }
 
     fun updateActiveUserProfile(fullName: String, classRoll: String, semester: Int) {
@@ -238,30 +414,13 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
     }
 
     fun loginAsDemoStudent(onResult: (Boolean, String) -> Unit = { _, _ -> }) {
+        loginWithEmail("a@a.a", "AA", onResult)
+    }
+
+    fun logout() {
         viewModelScope.launch {
-            val existing = repository.login("demo@blicora.edu.bd", "123456", "1234")
-            if (existing != null) {
-                onResult(true, "ডেমো অ্যাকাউন্টে প্রবেশ সফল!")
-            } else {
-                val demoUser = UserProfile(
-                    fullName = "তানভীর আহমেদ",
-                    classRoll = "642018",
-                    sscBoardRoll = "123456",
-                    mobile = "01711000000",
-                    email = "demo@blicora.edu.bd",
-                    password = "1234",
-                    polytechnicName = "ঢাকা পলিটেকনিক ইনস্টিটিউট",
-                    polytechnicType = "সরকারি",
-                    district = "ঢাকা",
-                    latitude = 23.7595,
-                    longitude = 90.4004,
-                    departmentName = "কম্পিউটার সায়েন্স অ্যান্ড টেকনোলজি",
-                    semester = 5,
-                    isLoggedIn = true
-                )
-                repository.signup(demoUser)
-                onResult(true, "ডেমো অ্যাকাউন্ট তৈরি ও লগইন সফল!")
-            }
+            repository.logout()
+            _authScreenState.value = AuthScreenState.WELCOME
         }
     }
 
@@ -279,13 +438,6 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
                 isImportant = true
             )
         )
-    }
-
-    fun logout() {
-        viewModelScope.launch {
-            repository.logout()
-            _authScreenState.value = AuthScreenState.LOGIN
-        }
     }
 
     // Navigation Tab (Default to "ripple" / Feed)
@@ -373,43 +525,103 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
     private val auraModelCache = mutableMapOf<String, GenerativeModel>()
     private val auraChatSessions = mutableMapOf<String, Chat>()
 
-    private fun getOrCreateAuraModel(modelId: String): GenerativeModel {
+    val auraSessions = MutableStateFlow<List<AuraChatSession>>(emptyList())
+    val activeSessionId = MutableStateFlow<String?>(null)
+
+    private fun getOrCreateAuraModel(modelId: String = "gemini-3.5-flash-lite"): GenerativeModel {
         return auraModelCache.getOrPut(modelId) {
-            val level = if (modelId == "gemini-3.5-flash-lite") {
-                ThinkingLevel.MINIMAL
-            } else {
-                ThinkingLevel.LOW
-            }
             Firebase.ai.generativeModel(
                 modelName = modelId,
                 generationConfig = generationConfig {
                     thinkingConfig = thinkingConfig {
-                        thinkingLevel = level
+                        thinkingLevel = ThinkingLevel.MINIMAL
                     }
                 },
                 systemInstruction = content {
                     text(
-                        "You are Aura AI inside Blicora (a smart campus app for Bangladesh Polytechnic Diploma-in-Engineering students under BTEB). " +
+                        "You are Aura A17 inside Blicora (a smart campus app for Bangladesh Polytechnic Diploma-in-Engineering students under BTEB). " +
                             "Respond naturally in the same language the user uses (clear Bangla, Banglish, or English). " +
-                            "Be accurate, helpful, and concise."
+                            "Be accurate, friendly, helpful, and concise."
                     )
                 }
             )
         }
     }
 
-    private fun getOrCreateAuraChat(modelId: String): Chat {
+    private fun getOrCreateAuraChat(modelId: String = "gemini-3.5-flash-lite"): Chat {
         return auraChatSessions.getOrPut(modelId) {
             getOrCreateAuraModel(modelId).startChat()
         }
     }
 
-    fun resetAuraChat() {
+    fun startNewAuraChat() {
         if (isAuraGenerating.value) return
+        saveCurrentSessionToHistoryIfNeeded()
         auraChatSessions.clear()
         auraErrorMessage.value = null
         lastAuraPrompt = null
+        lastAuraBitmap = null
+        lastAuraAudioName = null
+        lastAuraAttachmentType = null
         auraMessages.value = BlicoraData.createInitialAuraMessages()
+        activeSessionId.value = java.util.UUID.randomUUID().toString()
+    }
+
+    fun loadAuraSession(sessionId: String) {
+        if (isAuraGenerating.value) return
+        saveCurrentSessionToHistoryIfNeeded()
+        val session = auraSessions.value.find { it.id == sessionId } ?: return
+        auraChatSessions.clear()
+        activeSessionId.value = sessionId
+        auraMessages.value = session.messages
+        auraErrorMessage.value = null
+        lastAuraPrompt = null
+        lastAuraBitmap = null
+        lastAuraAudioName = null
+        lastAuraAttachmentType = null
+    }
+
+    fun deleteAuraSession(sessionId: String) {
+        auraSessions.update { list -> list.filter { it.id != sessionId } }
+        if (activeSessionId.value == sessionId) {
+            startNewAuraChat()
+        }
+    }
+
+    private fun saveCurrentSessionToHistoryIfNeeded() {
+        val currentMsgs = auraMessages.value
+        val userMsg = currentMsgs.firstOrNull { it.sender == "user" }
+        if (userMsg != null) {
+            val title = userMsg.text.take(36).trim().ifBlank { "Aura AI Chat" }
+            val currentId = activeSessionId.value ?: java.util.UUID.randomUUID().toString()
+            activeSessionId.value = currentId
+            auraSessions.update { list ->
+                val existing = list.indexOfFirst { it.id == currentId }
+                if (existing >= 0) {
+                    list.toMutableList().apply {
+                        this[existing] = AuraChatSession(
+                            id = currentId,
+                            title = title,
+                            messages = currentMsgs,
+                            timestamp = System.currentTimeMillis()
+                        )
+                    }
+                } else {
+                    listOf(
+                        AuraChatSession(
+                            id = currentId,
+                            title = title,
+                            messages = currentMsgs,
+                            timestamp = System.currentTimeMillis()
+                        )
+                    ) + list
+                }
+            }
+        }
+    }
+
+    fun resetAuraChat() {
+        startNewAuraChat()
     }
 
     fun askAuraWithPrompt(prompt: String) {
@@ -1035,170 +1247,224 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
+    private var lastAuraBitmap: Bitmap? = null
+    private var lastAuraAudioName: String? = null
+    private var lastAuraAttachmentType: String? = null
+
     fun retryLastAuraPrompt() {
         val prompt = lastAuraPrompt ?: return
         if (isAuraGenerating.value) return
-        sendAuraMessage(prompt, appendUserBubble = false)
+        sendAuraMessage(
+            query = prompt,
+            imageBitmap = lastAuraBitmap,
+            audioName = lastAuraAudioName,
+            attachmentType = lastAuraAttachmentType,
+            appendUserBubble = false
+        )
     }
 
     fun retrySingleAuraModel(messageId: String) {
         val target = auraMessages.value.find { it.id == messageId } ?: return
         val prompt = target.promptForRetry ?: lastAuraPrompt ?: return
-        val spec = auraModels.find { it.modelId == target.modelId } ?: return
+        if (isAuraGenerating.value) return
 
         viewModelScope.launch {
-            streamForSingleModel(
-                spec = spec,
-                replyId = messageId,
-                prompt = prompt,
-                rawPrompt = prompt
-            )
-        }
-    }
-
-    fun sendAuraMessage(query: String, appendUserBubble: Boolean = true) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isBlank() || isAuraGenerating.value) return
-        lastAuraPrompt = trimmedQuery
-
-        val currentTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
-
-        val isFirstUserPrompt = auraMessages.value.none { it.sender == "user" }
-        if (appendUserBubble) {
-            val userMsg = AuraMessage(
-                sender = "user",
-                text = trimmedQuery,
-                time = currentTime
-            )
-            auraMessages.update { it + userMsg }
-        }
-        auraErrorMessage.value = null
-        isAuraGenerating.value = true
-
-        val user = activeUser.value
-        val contextualPrompt = if (user != null && isFirstUserPrompt) {
-            "[Student context: ${user.polytechnicName}, Department: ${user.departmentName}, Semester: ${user.semester}]\n$trimmedQuery"
-        } else {
-            trimmedQuery
-        }
-
-        // Create a separate streaming slot for every free Google Gemini model simultaneously
-        val modelSlots = auraModels.map { spec ->
-            val replyId = java.util.UUID.randomUUID().toString()
-            spec to AuraMessage(
-                id = replyId,
-                sender = "aura",
-                text = "",
-                time = currentTime,
-                modelId = spec.modelId,
-                modelDisplayName = spec.displayName,
-                isStreaming = true,
-                errorMessage = null,
-                promptForRetry = trimmedQuery
-            )
-        }
-
-        auraMessages.update { it + modelSlots.map { pair -> pair.second } }
-
-        viewModelScope.launch {
+            auraMessages.update { list ->
+                list.map { msg ->
+                    if (msg.id == messageId) {
+                        msg.copy(text = "", isStreaming = true, errorMessage = null)
+                    } else msg
+                }
+            }
             try {
-                val jobs = modelSlots.map { (spec, slotMsg) ->
-                    launch {
-                        streamForSingleModel(
-                            spec = spec,
-                            replyId = slotMsg.id,
-                            prompt = contextualPrompt,
-                            rawPrompt = trimmedQuery
-                        )
+                val chat = getOrCreateAuraChat("gemini-3.5-flash-lite")
+                val accumulatedText = StringBuilder()
+                val promptContent = if (lastAuraBitmap != null) {
+                    content {
+                        image(lastAuraBitmap!!)
+                        text(prompt)
+                    }
+                } else {
+                    content {
+                        text(prompt)
                     }
                 }
-                jobs.joinAll()
-            } finally {
-                isAuraGenerating.value = false
-            }
-        }
-    }
 
-    private suspend fun streamForSingleModel(
-        spec: AuraAiModelSpec,
-        replyId: String,
-        prompt: String,
-        rawPrompt: String
-    ) {
-        val accumulatedText = StringBuilder()
-        auraMessages.update { list ->
-            list.map { msg ->
-                if (msg.id == replyId) {
-                    msg.copy(
-                        text = "",
-                        isStreaming = true,
-                        errorMessage = null,
-                        promptForRetry = rawPrompt
-                    )
-                } else msg
-            }
-        }
-
-        try {
-            val chat = getOrCreateAuraChat(spec.modelId)
-            withTimeout(60_000L) {
-                chat.sendMessageStream(prompt).collect { chunk ->
-                    val chunkText = chunk.text.orEmpty()
-                    if (chunkText.isNotEmpty()) {
-                        accumulatedText.append(chunkText)
-                        val replyTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
-                        val snapshot = accumulatedText.toString()
-                        auraMessages.update { list ->
-                            list.map { msg ->
-                                if (msg.id == replyId) {
-                                    msg.copy(text = snapshot, time = replyTime, isStreaming = true)
-                                } else msg
+                withTimeout(45_000L) {
+                    chat.sendMessageStream(promptContent).collect { chunk ->
+                        val chunkText = chunk.text.orEmpty()
+                        if (chunkText.isNotEmpty()) {
+                            accumulatedText.append(chunkText)
+                            val snapshot = accumulatedText.toString()
+                            auraMessages.update { list ->
+                                list.map { msg ->
+                                    if (msg.id == messageId) {
+                                        msg.copy(text = snapshot, isStreaming = true)
+                                    } else msg
+                                }
                             }
                         }
                     }
                 }
-            }
-
-            val finalText = accumulatedText.toString()
-            auraMessages.update { list ->
-                list.map { msg ->
-                    if (msg.id == replyId) {
-                        if (finalText.isBlank()) {
+                val finalText = accumulatedText.toString()
+                auraMessages.update { list ->
+                    list.map { msg ->
+                        if (msg.id == messageId) {
                             msg.copy(
                                 isStreaming = false,
-                                errorMessage = "${spec.displayName} কোনো উত্তর দেয়নি।"
+                                errorMessage = if (finalText.isBlank()) "কোনো উত্তর পাওয়া যায়নি।" else null
                             )
-                        } else {
-                            msg.copy(isStreaming = false, errorMessage = null)
+                        } else msg
+                    }
+                }
+            } catch (e: Exception) {
+                auraMessages.update { list ->
+                    list.map { msg ->
+                        if (msg.id == messageId) {
+                            msg.copy(isStreaming = false, errorMessage = e.localizedMessage ?: "ত্রুটি হয়েছে")
+                        } else msg
+                    }
+                }
+            }
+        }
+    }
+
+    fun sendAuraMessage(
+        query: String,
+        imageBitmap: Bitmap? = null,
+        audioName: String? = null,
+        attachmentType: String? = null,
+        appendUserBubble: Boolean = true
+    ) {
+        val trimmedQuery = query.trim()
+        if ((trimmedQuery.isBlank() && imageBitmap == null && audioName == null) || isAuraGenerating.value) return
+        lastAuraPrompt = trimmedQuery
+        lastAuraBitmap = imageBitmap
+        lastAuraAudioName = audioName
+        lastAuraAttachmentType = attachmentType
+
+        val currentTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
+        val isFirstUserPrompt = auraMessages.value.none { it.sender == "user" }
+
+        if (appendUserBubble) {
+            val userMsg = AuraMessage(
+                sender = "user",
+                text = trimmedQuery,
+                time = currentTime,
+                attachmentType = attachmentType,
+                attachmentName = audioName ?: if (imageBitmap != null) "ছবি সংযুক্ত" else null
+            )
+            auraMessages.update { it + userMsg }
+        }
+
+        auraErrorMessage.value = null
+        isAuraGenerating.value = true
+
+        val user = activeUser.value
+        val basePromptText = when {
+            audioName != null && trimmedQuery.isNotBlank() -> "[সংযুক্ত অডিও ফাইল: $audioName]\n$trimmedQuery"
+            audioName != null -> "[সংযুক্ত অডিও ফাইল: $audioName]\nএই অডিওটির তথ্য বা বিষয়বস্তু সম্পর্কে সহায়তা করুন।"
+            imageBitmap != null && trimmedQuery.isBlank() -> "এই ছবিটি বিশ্লেষণ করুন এবং শিক্ষার্থীদের জন্য প্রয়োজনীয় তথ্য বা সমাধান দিন।"
+            else -> trimmedQuery
+        }
+
+        val contextualPrompt = if (user != null && isFirstUserPrompt) {
+            "[Student context: ${user.polytechnicName}, Department: ${user.departmentName}, Semester: ${user.semester}]\n$basePromptText"
+        } else {
+            basePromptText
+        }
+
+        val replyId = java.util.UUID.randomUUID().toString()
+        val auraSlotMsg = AuraMessage(
+            id = replyId,
+            sender = "aura",
+            text = "",
+            time = currentTime,
+            modelId = "gemini-3.5-flash-lite",
+            modelDisplayName = "Aura A17",
+            isStreaming = true,
+            errorMessage = null,
+            promptForRetry = trimmedQuery
+        )
+
+        auraMessages.update { it + auraSlotMsg }
+
+        viewModelScope.launch {
+            try {
+                val chat = getOrCreateAuraChat("gemini-3.5-flash-lite")
+                val accumulatedText = StringBuilder()
+
+                val promptContent = if (imageBitmap != null) {
+                    content {
+                        image(imageBitmap)
+                        text(contextualPrompt)
+                    }
+                } else {
+                    content {
+                        text(contextualPrompt)
+                    }
+                }
+
+                withTimeout(45_000L) {
+                    chat.sendMessageStream(promptContent).collect { chunk ->
+                        val chunkText = chunk.text.orEmpty()
+                        if (chunkText.isNotEmpty()) {
+                            accumulatedText.append(chunkText)
+                            val replyTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
+                            val snapshot = accumulatedText.toString()
+                            auraMessages.update { list ->
+                                list.map { msg ->
+                                    if (msg.id == replyId) {
+                                        msg.copy(text = snapshot, time = replyTime, isStreaming = true)
+                                    } else msg
+                                }
+                            }
                         }
-                    } else msg
+                    }
                 }
-            }
-        } catch (e: TimeoutCancellationException) {
-            Log.e(AURA_TAG, "${spec.modelId} timed out", e)
-            auraMessages.update { list ->
-                list.map { msg ->
-                    if (msg.id == replyId) {
-                        msg.copy(
-                            isStreaming = false,
-                            errorMessage = "${spec.displayName} টাইমআউট হয়েছে (৬০ সেকেন্ড)।"
-                        )
-                    } else msg
+
+                val finalText = accumulatedText.toString()
+                auraMessages.update { list ->
+                    list.map { msg ->
+                        if (msg.id == replyId) {
+                            if (finalText.isBlank()) {
+                                msg.copy(
+                                    isStreaming = false,
+                                    errorMessage = "Aura A17 কোনো উত্তর দেয়নি। আবার চেষ্টা করুন।"
+                                )
+                            } else {
+                                msg.copy(isStreaming = false, errorMessage = null)
+                            }
+                        } else msg
+                    }
                 }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(AURA_TAG, "${spec.modelId} failed", e)
-            auraMessages.update { list ->
-                list.map { msg ->
-                    if (msg.id == replyId) {
-                        msg.copy(
-                            isStreaming = false,
-                            errorMessage = e.localizedMessage ?: "${spec.displayName} থেকে উত্তর পাওয়া যায়নি।"
-                        )
-                    } else msg
+                saveCurrentSessionToHistoryIfNeeded()
+            } catch (e: TimeoutCancellationException) {
+                Log.e(AURA_TAG, "Aura A17 timed out", e)
+                auraMessages.update { list ->
+                    list.map { msg ->
+                        if (msg.id == replyId) {
+                            msg.copy(
+                                isStreaming = false,
+                                errorMessage = "সময় শেষ হয়েছে (৪৫ সেকেন্ড)। আবার চেষ্টা করুন।"
+                            )
+                        } else msg
+                    }
                 }
+                auraErrorMessage.value = "Aura A17 উত্তরের সময় শেষ হয়েছে।"
+            } catch (e: Exception) {
+                Log.e(AURA_TAG, "Aura A17 generation failed", e)
+                val err = e.localizedMessage ?: "নেটওয়ার্ক সমস্যা বা সার্ভার ত্রুটি।"
+                auraMessages.update { list ->
+                    list.map { msg ->
+                        if (msg.id == replyId) {
+                            msg.copy(isStreaming = false, errorMessage = "ত্রুটি: $err")
+                        } else msg
+                    }
+                }
+                auraErrorMessage.value = "Aura A17: $err"
+            } finally {
+                isAuraGenerating.value = false
             }
         }
     }

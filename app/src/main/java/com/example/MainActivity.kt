@@ -94,11 +94,20 @@ fun BlicoraMainApp(viewModel: PolyViewModel) {
             onSplashFinished = { isSplashVisible = false }
         )
     } else if (activeUser == null) {
-        BackHandler(enabled = authScreenState != AuthScreenState.LOGIN) {
+        val isGoogleFlow by viewModel.isGoogleVerificationFlow.collectAsStateWithLifecycle()
+        BackHandler(enabled = authScreenState != AuthScreenState.WELCOME && authScreenState != AuthScreenState.LOGIN) {
             when (authScreenState) {
-                AuthScreenState.SIGNUP_STEP_2 -> viewModel.navigateAuth(AuthScreenState.SIGNUP_STEP_1)
-                AuthScreenState.SIGNUP_STEP_1 -> viewModel.navigateAuth(AuthScreenState.LOGIN)
-                else -> Unit
+                AuthScreenState.PHOTO_UPLOAD, AuthScreenState.SIGNUP_STEP_2 -> {
+                    if (isGoogleFlow) {
+                        viewModel.navigateAuth(AuthScreenState.GOOGLE_VERIFY)
+                    } else {
+                        viewModel.navigateAuth(AuthScreenState.EMAIL_SIGNUP)
+                    }
+                }
+                AuthScreenState.GOOGLE_VERIFY -> viewModel.navigateAuth(AuthScreenState.WELCOME)
+                AuthScreenState.EMAIL_SIGNUP, AuthScreenState.SIGNUP_STEP_1 -> viewModel.navigateAuth(AuthScreenState.EMAIL_LOGIN)
+                AuthScreenState.EMAIL_LOGIN -> viewModel.navigateAuth(AuthScreenState.WELCOME)
+                else -> viewModel.navigateAuth(AuthScreenState.WELCOME)
             }
         }
 

@@ -448,9 +448,9 @@ object BlicoraData {
         return listOf(
             AuraMessage(
                 sender = "aura",
-                modelId = "multi",
-                modelDisplayName = "Aura Multi-Model AI",
-                text = "হ্যালো! আমি Aura AI। এখন আপনি যেকোনো একটি প্রশ্ন পাঠালে Google-এর ফ্রি মডেলগুলো (Gemini 3.8 Flash, Gemini 3.5 Flash-Lite এবং Gemini 4 Hydrogen) একসাথে আলাদা আলাদাভাবে উত্তর দেবে!",
+                modelId = "aura_a17",
+                modelDisplayName = "Aura A17",
+                text = "হ্যালো! আমি Aura A17 AI। আপনার পলিটেকনিক পড়াশোনা, ডিপ্লোমা প্রবিধান, অ্যাসাইনমেন্ট, ল্যাব রিপোর্ট, প্রোগ্রামিং বা যেকোনো বিষয়ে প্রশ্ন করুন। প্রয়োজনে ক্যামেরা দিয়ে ছবি তুলে বা ফাইল যুক্ত করেও প্রশ্ন পাঠাতে পারেন!",
                 time = "এইমাত্র"
             )
         )

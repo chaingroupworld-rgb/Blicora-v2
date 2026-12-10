@@ -62,6 +62,119 @@ class PolyRepository(private val database: AppDatabase) {
         return null
     }
 
+    suspend fun loginWithEmail(email: String, pass: String): UserProfile? {
+        val cleanEmail = email.trim()
+        val cleanPass = pass.trim()
+
+        // 1. Instant Demo User check: Email a@a.a and pass AA
+        if (cleanEmail.equals("a@a.a", ignoreCase = true) && cleanPass == "AA") {
+            val existingDemo = userProfileDao.findUserByEmail("a@a.a")
+            if (existingDemo != null) {
+                userProfileDao.logoutAll()
+                userProfileDao.setLoggedIn(existingDemo.id)
+                return existingDemo.copy(isLoggedIn = true, customVerified = true)
+            }
+            val demoUser = UserProfile(
+                fullName = "তানভীর আহমেদ (ডেমো)",
+                classRoll = "642018",
+                sscBoardRoll = "123456",
+                mobile = "01711000000",
+                email = "a@a.a",
+                password = "AA",
+                polytechnicName = "ঢাকা পলিটেকনিক ইনস্টিটিউট",
+                polytechnicType = "সরকারি",
+                district = "ঢাকা",
+                latitude = 23.7602,
+                longitude = 90.3872,
+                departmentName = "কম্পিউটার সায়েন্স অ্যান্ড টেকনোলজি (CST)",
+                semester = 6,
+                customVerified = true,
+                authProvider = "email",
+                isLoggedIn = true
+            )
+            val insertedId = userProfileDao.insertUser(demoUser)
+            userProfileDao.logoutAll()
+            userProfileDao.setLoggedIn(insertedId)
+            return demoUser.copy(id = insertedId)
+        }
+
+        // 2. Regular registered account lookup
+        val user = userProfileDao.findUserByEmailAndPass(cleanEmail, cleanPass)
+        if (user != null) {
+            userProfileDao.logoutAll()
+            userProfileDao.setLoggedIn(user.id)
+            return user
+        }
+        return null
+    }
+
+    suspend fun findUserByEmail(email: String): UserProfile? {
+        return userProfileDao.findUserByEmail(email.trim())
+    }
+
+    suspend fun handleGoogleAccount(
+        email: String,
+        displayName: String,
+        photoUrl: String
+    ): Pair<UserProfile, Boolean> {
+        val cleanEmail = email.trim()
+        val existing = userProfileDao.findUserByEmail(cleanEmail)
+        if (existing != null) {
+            if (existing.customVerified) {
+                userProfileDao.logoutAll()
+                userProfileDao.setLoggedIn(existing.id)
+                return Pair(existing.copy(isLoggedIn = true), true)
+            }
+            return Pair(existing, false)
+        }
+
+        val draftUser = UserProfile(
+            fullName = displayName.ifBlank { "পলিটেকনিক শিক্ষার্থী" },
+            email = cleanEmail,
+            avatarUri = photoUrl,
+            customVerified = false,
+            authProvider = "google",
+            isLoggedIn = false
+        )
+        val insertedId = userProfileDao.insertUser(draftUser)
+        return Pair(draftUser.copy(id = insertedId), false)
+    }
+
+    suspend fun completeVerification(
+        user: UserProfile,
+        fullName: String,
+        mobile: String,
+        polyName: String,
+        polyType: String,
+        district: String,
+        latitude: Double,
+        longitude: Double,
+        department: String,
+        semester: Int,
+        classRoll: String,
+        avatarUri: String
+    ): UserProfile {
+        val verifiedUser = user.copy(
+            fullName = fullName.trim(),
+            mobile = mobile.trim(),
+            polytechnicName = polyName,
+            polytechnicType = polyType,
+            district = district,
+            latitude = latitude,
+            longitude = longitude,
+            departmentName = department,
+            semester = semester,
+            classRoll = classRoll.trim(),
+            avatarUri = if (avatarUri.isNotBlank()) avatarUri else user.avatarUri,
+            customVerified = true,
+            isLoggedIn = true
+        )
+        userProfileDao.updateUser(verifiedUser)
+        userProfileDao.logoutAll()
+        userProfileDao.setLoggedIn(verifiedUser.id)
+        return verifiedUser
+    }
+
     suspend fun signup(user: UserProfile): Long {
         userProfileDao.logoutAll()
         return userProfileDao.insertUser(user.copy(isLoggedIn = true))

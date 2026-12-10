@@ -115,7 +115,16 @@ data class AuraMessage(
     val modelDisplayName: String = "",
     val isStreaming: Boolean = false,
     val errorMessage: String? = null,
-    val promptForRetry: String? = null
+    val promptForRetry: String? = null,
+    val attachmentType: String? = null, // "camera", "photo", "audio"
+    val attachmentName: String? = null
+)
+
+data class AuraChatSession(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val title: String,
+    val messages: List<AuraMessage>,
+    val timestamp: Long = System.currentTimeMillis()
 )
 
 data class AppNotificationItem(

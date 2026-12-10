@@ -58,6 +58,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -184,19 +187,29 @@ fun ProfileScreen(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(82.dp)
+                            .clip(CircleShape)
                             .background(
                                 Brush.linearGradient(listOf(AccentRipple, AccentAura)),
                                 CircleShape
                             )
                     ) {
-                        Text(
-                            text = (user?.fullName?.take(1) ?: "B").uppercase(),
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                fontSize = 32.sp
+                        if (!user?.avatarUri.isNullOrBlank()) {
+                            AsyncImage(
+                                model = user?.avatarUri,
+                                contentDescription = "Profile Photo",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
                             )
-                        )
+                        } else {
+                            Text(
+                                text = (user?.fullName?.take(1) ?: "B").uppercase(),
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    fontSize = 32.sp
+                                )
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
