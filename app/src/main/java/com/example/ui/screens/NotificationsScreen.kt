@@ -255,7 +255,7 @@ fun NotificationsScreen(
                                 }
                                 "সিস্টেম" -> {
                                     onBack()
-                                    viewModel.selectTab("aura")
+                                    viewModel.selectTab("hub")
                                 }
                             }
                         }

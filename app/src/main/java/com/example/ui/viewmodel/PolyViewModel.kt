@@ -19,10 +19,13 @@ import com.example.data.model.BtebProbidhan
 import com.example.data.model.CampusGroup
 import com.example.data.model.ChatMessage
 import com.example.data.model.DailyRoutineTask
+import com.example.data.model.FocusStudyRecord
+import com.example.data.model.MessExpense
 import com.example.data.model.RippleComment
 import com.example.data.model.RipplePost
 import com.example.data.model.RoutineItem
 import com.example.data.model.SemesterRecord
+import com.example.data.model.StudentAssignment
 import com.example.data.model.StudyNote
 import com.example.data.model.Subject
 import com.example.data.model.TeacherRoutineProfile
@@ -74,6 +77,7 @@ enum class AuthScreenState {
     EMAIL_SIGNUP,
     GOOGLE_VERIFY,
     PHOTO_UPLOAD,
+    RESET_PASSWORD,
     LOGIN,
     SIGNUP_STEP_1,
     SIGNUP_STEP_2
@@ -116,21 +120,14 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         initialValue = null
     )
 
-    private val _authScreenState = MutableStateFlow(AuthScreenState.WELCOME)
+    private val _authScreenState = MutableStateFlow(AuthScreenState.EMAIL_LOGIN)
     val authScreenState: StateFlow<AuthScreenState> = _authScreenState.asStateFlow()
 
     fun navigateAuth(state: AuthScreenState) {
         _authScreenState.value = state
     }
 
-    // Google verification flow flag
-    private val _isGoogleVerificationFlow = MutableStateFlow(false)
-    val isGoogleVerificationFlow: StateFlow<Boolean> = _isGoogleVerificationFlow.asStateFlow()
-
-    private val _pendingGoogleUser = MutableStateFlow<UserProfile?>(null)
-    val pendingGoogleUser: StateFlow<UserProfile?> = _pendingGoogleUser.asStateFlow()
-
-    // Signup / Verification In-Progress Data
+    // Signup In-Progress Data
     val signupFullName = MutableStateFlow("")
     val signupEmail = MutableStateFlow("")
     val signupMobile = MutableStateFlow("")
@@ -181,33 +178,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         )
     }
 
-    // 1. Google Sign-In Result Handler
-    fun handleGoogleAccountResult(
-        email: String,
-        displayName: String,
-        photoUrl: String,
-        onDirectSuccess: () -> Unit,
-        onNeedVerification: () -> Unit
-    ) {
-        viewModelScope.launch {
-            val (user, isVerified) = repository.handleGoogleAccount(email, displayName, photoUrl)
-            if (isVerified) {
-                _pendingGoogleUser.value = null
-                _isGoogleVerificationFlow.value = false
-                onDirectSuccess()
-            } else {
-                _pendingGoogleUser.value = user
-                _isGoogleVerificationFlow.value = true
-                signupFullName.value = user.fullName
-                signupEmail.value = user.email
-                signupAvatarUri.value = user.avatarUri
-                _authScreenState.value = AuthScreenState.GOOGLE_VERIFY
-                onNeedVerification()
-            }
-        }
-    }
-
-    // 2. Email Login Action
+    // 1. Email Login Action
     fun loginWithEmail(
         email: String,
         pass: String,
@@ -228,7 +199,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
-    // 3. Prepare Email Signup Step 1
+    // 2. Prepare Email Signup Step 1
     fun prepareEmailSignup(
         fullName: String,
         email: String,
@@ -274,50 +245,12 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         signupClassRoll.value = classRoll.trim()
         signupPassword.value = pass
         signupConfirmPassword.value = confirmPass
-        _isGoogleVerificationFlow.value = false
 
         _authScreenState.value = AuthScreenState.PHOTO_UPLOAD
         onResult(true, "")
     }
 
-    // 4. Prepare Google Verification Form
-    fun prepareGoogleVerification(
-        fullName: String,
-        mobile: String,
-        classRoll: String,
-        onResult: (Boolean, String) -> Unit
-    ) {
-        if (fullName.isBlank()) {
-            onResult(false, "আপনার নাম প্রদান করুন")
-            return
-        }
-        if (mobile.isBlank() || mobile.length < 10) {
-            onResult(false, "সঠিক মোবাইল নম্বর প্রদান করুন")
-            return
-        }
-        if (_signupSelectedPolytechnic.value == null) {
-            onResult(false, "পলিটেকনিক নির্বাচন করুন")
-            return
-        }
-        if (_signupSelectedDepartment.value == null) {
-            onResult(false, "ডিপার্টমেন্ট নির্বাচন করুন")
-            return
-        }
-        if (classRoll.isBlank()) {
-            onResult(false, "ক্লাস রোল নম্বর প্রদান করুন")
-            return
-        }
-
-        signupFullName.value = fullName.trim()
-        signupMobile.value = mobile.trim()
-        signupClassRoll.value = classRoll.trim()
-        _isGoogleVerificationFlow.value = true
-
-        _authScreenState.value = AuthScreenState.PHOTO_UPLOAD
-        onResult(true, "")
-    }
-
-    // 5. Complete Signup / Verification with Photo
+    // 5. Complete Signup with Photo
     fun completeSignupWithPhoto(
         avatarUri: String,
         onResult: (Boolean, String) -> Unit
@@ -330,30 +263,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
                 return@launch
             }
 
-            if (_isGoogleVerificationFlow.value) {
-                val pending = _pendingGoogleUser.value
-                if (pending != null) {
-                    repository.completeVerification(
-                        user = pending,
-                        fullName = signupFullName.value,
-                        mobile = signupMobile.value,
-                        polyName = poly.nameBn,
-                        polyType = poly.typeBn,
-                        district = poly.district,
-                        latitude = poly.latitude,
-                        longitude = poly.longitude,
-                        department = dept.nameBn,
-                        semester = _signupSelectedSemester.value,
-                        classRoll = signupClassRoll.value,
-                        avatarUri = avatarUri.ifBlank { signupAvatarUri.value }
-                    )
-                    _pendingGoogleUser.value = null
-                    onResult(true, "গুগল অ্যাকাউন্ট ভেরিফিকেশন সফল হয়েছে!")
-                    return@launch
-                }
-            }
-
-            // Email Signup
+            // Create new registered user profile in database
             val newUser = UserProfile(
                 fullName = signupFullName.value,
                 classRoll = signupClassRoll.value,
@@ -373,7 +283,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
                 isLoggedIn = true
             )
             repository.signup(newUser)
-            onResult(true, "অ্যাকাউন্ট তৈরি সফল হয়েছে!")
+            onResult(true, "অ্যাকাউন্ট তৈরি ও লগইন সফল হয়েছে!")
         }
     }
 
@@ -421,7 +331,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
     fun logout() {
         viewModelScope.launch {
             repository.logout()
-            _authScreenState.value = AuthScreenState.WELCOME
+            _authScreenState.value = AuthScreenState.EMAIL_LOGIN
         }
     }
 
@@ -1802,6 +1712,96 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
             "wednesday" -> "বুধবার"
             "thursday" -> "বৃহস্পতিবার"
             else -> "রবিবার"
+        }
+    }
+
+    // -------------------------------------------------------------
+    // Study Hub Navigation & Tools State
+    // -------------------------------------------------------------
+    private val _activeHubTool = MutableStateFlow<String?>(null)
+    val activeHubTool: StateFlow<String?> = _activeHubTool.asStateFlow()
+
+    fun openHubTool(toolId: String) {
+        _activeHubTool.value = toolId
+    }
+
+    fun closeHubTool() {
+        _activeHubTool.value = null
+    }
+
+    // Hub Room Data Flows
+    val messExpenses: StateFlow<List<MessExpense>> = repository.allMessExpenses.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val assignments: StateFlow<List<StudentAssignment>> = repository.allAssignments.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    val focusRecords: StateFlow<List<FocusStudyRecord>> = repository.allFocusRecords.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
+    fun addMessExpense(title: String, amount: Double, category: String) {
+        if (title.isBlank() || amount <= 0.0) return
+        viewModelScope.launch {
+            repository.insertMessExpense(
+                MessExpense(
+                    title = title.trim(),
+                    amount = amount,
+                    category = category.trim()
+                )
+            )
+        }
+    }
+
+    fun deleteMessExpense(expense: MessExpense) {
+        viewModelScope.launch {
+            repository.deleteMessExpense(expense)
+        }
+    }
+
+    fun addAssignment(title: String, subject: String, dueDate: String, priority: String = "Normal") {
+        if (title.isBlank()) return
+        viewModelScope.launch {
+            repository.insertAssignment(
+                StudentAssignment(
+                    title = title.trim(),
+                    subject = subject.trim(),
+                    dueDate = dueDate.trim(),
+                    priority = priority
+                )
+            )
+        }
+    }
+
+    fun toggleAssignment(assignment: StudentAssignment) {
+        viewModelScope.launch {
+            repository.updateAssignment(assignment.copy(isCompleted = !assignment.isCompleted))
+        }
+    }
+
+    fun deleteAssignment(assignment: StudentAssignment) {
+        viewModelScope.launch {
+            repository.deleteAssignment(assignment)
+        }
+    }
+
+    fun logFocusSession(subject: String, minutes: Int) {
+        if (minutes <= 0) return
+        viewModelScope.launch {
+            repository.insertFocusRecord(
+                FocusStudyRecord(
+                    subjectName = subject.trim().ifBlank { "সাধারণ স্টাডি" },
+                    minutes = minutes
+                )
+            )
         }
     }
 }

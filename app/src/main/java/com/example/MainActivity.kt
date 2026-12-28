@@ -32,7 +32,7 @@ import com.example.ui.components.BlicoraBottomNav
 import com.example.ui.components.BlicoraTopBar
 import com.example.ui.components.PlusActionPopup
 import com.example.ui.components.ThemeModal
-import com.example.ui.screens.AuraScreen
+import com.example.ui.screens.hub.HubScreen
 import com.example.ui.screens.AuthContainer
 import com.example.ui.screens.BlipScreen
 import com.example.ui.screens.BoardScreen
@@ -88,27 +88,18 @@ fun BlicoraMainApp(viewModel: PolyViewModel) {
     var isSplashVisible by remember { mutableStateOf(true) }
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
     val authScreenState by viewModel.authScreenState.collectAsStateWithLifecycle()
-    val isAuthenticated = activeUser != null && activeUser?.isLoggedIn == true && activeUser?.customVerified == true
 
     if (isSplashVisible) {
         SplashScreen(
             onSplashFinished = { isSplashVisible = false }
         )
-    } else if (!isAuthenticated) {
-        val isGoogleFlow by viewModel.isGoogleVerificationFlow.collectAsStateWithLifecycle()
-        BackHandler(enabled = authScreenState != AuthScreenState.WELCOME && authScreenState != AuthScreenState.LOGIN) {
+    } else if (activeUser == null) {
+        BackHandler(enabled = authScreenState != AuthScreenState.EMAIL_LOGIN && authScreenState != AuthScreenState.LOGIN) {
             when (authScreenState) {
-                AuthScreenState.PHOTO_UPLOAD, AuthScreenState.SIGNUP_STEP_2 -> {
-                    if (isGoogleFlow) {
-                        viewModel.navigateAuth(AuthScreenState.GOOGLE_VERIFY)
-                    } else {
-                        viewModel.navigateAuth(AuthScreenState.EMAIL_SIGNUP)
-                    }
-                }
-                AuthScreenState.GOOGLE_VERIFY -> viewModel.navigateAuth(AuthScreenState.WELCOME)
+                AuthScreenState.RESET_PASSWORD -> viewModel.navigateAuth(AuthScreenState.EMAIL_LOGIN)
+                AuthScreenState.PHOTO_UPLOAD, AuthScreenState.SIGNUP_STEP_2 -> viewModel.navigateAuth(AuthScreenState.EMAIL_SIGNUP)
                 AuthScreenState.EMAIL_SIGNUP, AuthScreenState.SIGNUP_STEP_1 -> viewModel.navigateAuth(AuthScreenState.EMAIL_LOGIN)
-                AuthScreenState.EMAIL_LOGIN -> viewModel.navigateAuth(AuthScreenState.WELCOME)
-                else -> viewModel.navigateAuth(AuthScreenState.WELCOME)
+                else -> viewModel.navigateAuth(AuthScreenState.EMAIL_LOGIN)
             }
         }
 
@@ -140,6 +131,7 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
     val activeChatContact by viewModel.activeChatContact.collectAsStateWithLifecycle()
     val activeDetailPost by viewModel.activeDetailPost.collectAsStateWithLifecycle()
     val activeAcademicScreen by viewModel.activeAcademicScreen.collectAsStateWithLifecycle()
+    val activeHubTool by viewModel.activeHubTool.collectAsStateWithLifecycle()
 
     val isProfileScreenOpen by viewModel.isProfileScreenOpen.collectAsStateWithLifecycle()
     val isThemeOpen by viewModel.isThemeModalOpen.collectAsStateWithLifecycle()
@@ -173,7 +165,8 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
 
     // Global back handling returning cleanly through full-screen stack
     BackHandler(
-        enabled = activeAcademicScreen != null ||
+        enabled = activeHubTool != null ||
+            activeAcademicScreen != null ||
             isNotificationsOpen ||
             isToolsScreenOpen ||
             isProfileScreenOpen ||
@@ -183,6 +176,7 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
             currentTab != "ripple"
     ) {
         when {
+            activeHubTool != null -> viewModel.closeHubTool()
             activeAcademicScreen != null -> viewModel.closeAcademicScreen()
             isNotificationsOpen -> viewModel.closeNotifications()
             isToolsScreenOpen -> viewModel.closeToolsScreen()
@@ -277,8 +271,6 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
             onBack = { viewModel.closeMenuScreen() },
             onProfileClick = { viewModel.openProfileScreen() }
         )
-    } else if (currentTab == "aura") {
-        AuraScreen(viewModel = viewModel)
     } else {
         Box(
             modifier = Modifier
@@ -311,6 +303,7 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
                             "ripple" -> RippleScreen(viewModel = viewModel)
                             "blip" -> BlipScreen(viewModel = viewModel)
                             "board" -> BoardScreen(viewModel = viewModel)
+                            "hub" -> HubScreen(viewModel = viewModel)
                             else -> RippleScreen(viewModel = viewModel)
                         }
                     }

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -41,6 +42,7 @@ import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -70,6 +72,7 @@ import com.example.ui.theme.AccentAmber
 import com.example.ui.theme.AccentAura
 import com.example.ui.theme.AccentBlip
 import com.example.ui.theme.AccentClash
+import com.example.ui.theme.AccentHub
 import com.example.ui.theme.AccentRipple
 import com.example.ui.theme.LocalBlicoraPalette
 
@@ -250,7 +253,7 @@ fun BlicoraBottomNav(
                         .clip(CircleShape)
                         .background(
                             Brush.linearGradient(
-                                listOf(AccentRipple, AccentAura)
+                                listOf(AccentRipple, AccentHub)
                             )
                         )
                         .clickable(onClick = onPlusClick)
@@ -274,12 +277,12 @@ fun BlicoraBottomNav(
                 )
 
                 BlicoraNavItem(
-                    label = "Aura",
-                    selected = currentTab == "aura",
-                    activeColor = AccentAura,
-                    selectedIcon = Icons.Filled.AutoAwesome,
-                    unselectedIcon = Icons.Outlined.AutoAwesome,
-                    onClick = { onTabSelected("aura") }
+                    label = "Hub",
+                    selected = currentTab == "hub",
+                    activeColor = AccentHub,
+                    selectedIcon = Icons.Filled.MenuBook,
+                    unselectedIcon = Icons.Outlined.MenuBook,
+                    onClick = { onTabSelected("hub") }
                 )
             }
         }

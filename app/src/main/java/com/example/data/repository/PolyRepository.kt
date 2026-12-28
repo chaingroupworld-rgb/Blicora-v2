@@ -2,8 +2,11 @@ package com.example.data.repository
 
 import com.example.data.local.AppDatabase
 import com.example.data.model.DailyRoutineTask
+import com.example.data.model.FocusStudyRecord
+import com.example.data.model.MessExpense
 import com.example.data.model.RoutineItem
 import com.example.data.model.SemesterRecord
+import com.example.data.model.StudentAssignment
 import com.example.data.model.StudyNote
 import com.example.data.model.UserProfile
 import kotlinx.coroutines.flow.Flow
@@ -15,12 +18,28 @@ class PolyRepository(private val database: AppDatabase) {
     private val studyNoteDao = database.studyNoteDao()
     private val semesterRecordDao = database.semesterRecordDao()
     private val userProfileDao = database.userProfileDao()
+    private val hubDao = database.hubDao()
 
     val allRoutineItems: Flow<List<RoutineItem>> = routineDao.getAllRoutineItems()
     val allDailyTasks: Flow<List<DailyRoutineTask>> = dailyRoutineDao.getAllDailyTasks()
     val allNotes: Flow<List<StudyNote>> = studyNoteDao.getAllNotes()
     val allSemesterRecords: Flow<List<SemesterRecord>> = semesterRecordDao.getAllRecords()
     val activeUser: Flow<UserProfile?> = userProfileDao.getActiveUser()
+
+    // Hub Flows
+    val allMessExpenses: Flow<List<MessExpense>> = hubDao.getAllMessExpenses()
+    val allAssignments: Flow<List<StudentAssignment>> = hubDao.getAllAssignments()
+    val allFocusRecords: Flow<List<FocusStudyRecord>> = hubDao.getAllFocusRecords()
+
+    suspend fun insertMessExpense(expense: MessExpense): Long = hubDao.insertMessExpense(expense)
+    suspend fun deleteMessExpense(expense: MessExpense) = hubDao.deleteMessExpense(expense)
+
+    suspend fun insertAssignment(assignment: StudentAssignment): Long = hubDao.insertAssignment(assignment)
+    suspend fun updateAssignment(assignment: StudentAssignment) = hubDao.updateAssignment(assignment)
+    suspend fun deleteAssignment(assignment: StudentAssignment) = hubDao.deleteAssignment(assignment)
+
+    suspend fun insertFocusRecord(record: FocusStudyRecord): Long = hubDao.insertFocusRecord(record)
+    suspend fun getTotalMinutesFocused(): Int = hubDao.getTotalMinutesFocused() ?: 0
 
     fun getRoutineForDay(day: String): Flow<List<RoutineItem>> = routineDao.getRoutineForDay(day)
     fun getNotesBySubject(subjectName: String): Flow<List<StudyNote>> = studyNoteDao.getNotesBySubject(subjectName)

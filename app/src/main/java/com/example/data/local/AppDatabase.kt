@@ -5,14 +5,26 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.example.data.model.DailyRoutineTask
+import com.example.data.model.FocusStudyRecord
+import com.example.data.model.MessExpense
 import com.example.data.model.RoutineItem
 import com.example.data.model.SemesterRecord
+import com.example.data.model.StudentAssignment
 import com.example.data.model.StudyNote
 import com.example.data.model.UserProfile
 
 @Database(
-    entities = [RoutineItem::class, DailyRoutineTask::class, StudyNote::class, SemesterRecord::class, UserProfile::class],
-    version = 6,
+    entities = [
+        RoutineItem::class,
+        DailyRoutineTask::class,
+        StudyNote::class,
+        SemesterRecord::class,
+        UserProfile::class,
+        MessExpense::class,
+        StudentAssignment::class,
+        FocusStudyRecord::class
+    ],
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -21,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun studyNoteDao(): StudyNoteDao
     abstract fun semesterRecordDao(): SemesterRecordDao
     abstract fun userProfileDao(): UserProfileDao
+    abstract fun hubDao(): HubDao
 
     companion object {
         @Volatile
