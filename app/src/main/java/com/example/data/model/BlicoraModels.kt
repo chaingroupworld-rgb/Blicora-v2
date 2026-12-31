@@ -99,33 +99,6 @@ data class TechQuizQuestion(
     val explanationBn: String
 )
 
-data class AuraAiModelSpec(
-    val modelId: String,
-    val displayName: String,
-    val badgeTag: String,
-    val accentHex: Long
-)
-
-data class AuraMessage(
-    val id: String = java.util.UUID.randomUUID().toString(),
-    val sender: String, // "user" or "aura"
-    val text: String,
-    val time: String,
-    val modelId: String = "",
-    val modelDisplayName: String = "",
-    val isStreaming: Boolean = false,
-    val errorMessage: String? = null,
-    val promptForRetry: String? = null,
-    val attachmentType: String? = null, // "camera", "photo", "audio"
-    val attachmentName: String? = null
-)
-
-data class AuraChatSession(
-    val id: String = java.util.UUID.randomUUID().toString(),
-    val title: String,
-    val messages: List<AuraMessage>,
-    val timestamp: Long = System.currentTimeMillis()
-)
 
 data class AppNotificationItem(
     val id: Int,

@@ -10,9 +10,6 @@ import com.example.util.NoteVaultManager
 import com.example.util.RoutineNotificationScheduler
 import kotlinx.coroutines.Dispatchers
 import com.example.data.model.AppNotificationItem
-import com.example.data.model.AuraAiModelSpec
-import com.example.data.model.AuraChatSession
-import com.example.data.model.AuraMessage
 import com.example.data.model.BlipContact
 import com.example.data.model.BtebGrade
 import com.example.data.model.BtebProbidhan
@@ -36,14 +33,6 @@ import com.example.data.repository.PolyRepository
 import com.example.data.repository.PolytechnicInstitute
 import com.example.data.repository.SyllabusData
 import com.example.ui.components.PostLinkSanitizer
-import com.google.firebase.Firebase
-import com.google.firebase.ai.Chat
-import com.google.firebase.ai.GenerativeModel
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.ThinkingLevel
-import com.google.firebase.ai.type.content
-import com.google.firebase.ai.type.generationConfig
-import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -60,8 +49,6 @@ import kotlinx.coroutines.withTimeout
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-private const val AURA_TAG = "AuraGeminiAI"
 
 data class SubjectGradeInput(
     val id: String = java.util.UUID.randomUUID().toString(),
@@ -335,22 +322,6 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
-    fun saveAuraReplyToNotes(replyText: String) {
-        val cleaned = replyText.trim()
-        if (cleaned.isBlank()) return
-        val firstLine = cleaned.lineSequence().firstOrNull { it.isNotBlank() }?.take(48) ?: "Aura AI নোট"
-        addNote(
-            StudyNote(
-                title = "Aura AI: $firstLine",
-                content = cleaned,
-                category = "",
-                subjectCode = "Aura AI",
-                subjectName = "Aura AI",
-                isImportant = true
-            )
-        )
-    }
-
     // Navigation Tab (Default to "ripple" / Feed)
     private val _currentTab = MutableStateFlow("ripple")
     val currentTab: StateFlow<String> = _currentTab.asStateFlow()
@@ -384,11 +355,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
     val blipContacts = MutableStateFlow<List<BlipContact>>(BlicoraData.createInitialBlipContacts())
     val activeChatContact = MutableStateFlow<BlipContact?>(null)
     val activeDetailPost = MutableStateFlow<RipplePost?>(null)
-    val auraMessages = MutableStateFlow<List<AuraMessage>>(BlicoraData.createInitialAuraMessages())
     val isChatContactTyping = MutableStateFlow(false)
-    val isAuraGenerating = MutableStateFlow(false)
-    val auraErrorMessage = MutableStateFlow<String?>(null)
-    private var lastAuraPrompt: String? = null
 
     // Clash Arcade High Scores
     private val _cyberDodgeHighScore = MutableStateFlow(0)
@@ -432,118 +399,6 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
-    val auraModels: List<AuraAiModelSpec> = BlicoraData.freeGeminiModels
-    private val auraModelCache = mutableMapOf<String, GenerativeModel>()
-    private val auraChatSessions = mutableMapOf<String, Chat>()
-
-    val auraSessions = MutableStateFlow<List<AuraChatSession>>(emptyList())
-    val activeSessionId = MutableStateFlow<String?>(null)
-
-    private fun getOrCreateAuraModel(modelId: String = "gemini-3.5-flash-lite"): GenerativeModel {
-        return auraModelCache.getOrPut(modelId) {
-            Firebase.ai.generativeModel(
-                modelName = modelId,
-                generationConfig = generationConfig {
-                    thinkingConfig = thinkingConfig {
-                        thinkingLevel = ThinkingLevel.MINIMAL
-                    }
-                },
-                systemInstruction = content {
-                    text(
-                        "You are Aura A17 inside Blicora (a smart campus app for Bangladesh Polytechnic Diploma-in-Engineering students under BTEB). " +
-                            "Respond naturally in the same language the user uses (clear Bangla, Banglish, or English). " +
-                            "Be accurate, friendly, helpful, and concise."
-                    )
-                }
-            )
-        }
-    }
-
-    private fun getOrCreateAuraChat(modelId: String = "gemini-3.5-flash-lite"): Chat {
-        return auraChatSessions.getOrPut(modelId) {
-            getOrCreateAuraModel(modelId).startChat()
-        }
-    }
-
-    fun startNewAuraChat() {
-        if (isAuraGenerating.value) return
-        saveCurrentSessionToHistoryIfNeeded()
-        auraChatSessions.clear()
-        auraErrorMessage.value = null
-        lastAuraPrompt = null
-        lastAuraBitmap = null
-        lastAuraAudioName = null
-        lastAuraAttachmentType = null
-        auraMessages.value = BlicoraData.createInitialAuraMessages()
-        activeSessionId.value = java.util.UUID.randomUUID().toString()
-    }
-
-    fun loadAuraSession(sessionId: String) {
-        if (isAuraGenerating.value) return
-        saveCurrentSessionToHistoryIfNeeded()
-        val session = auraSessions.value.find { it.id == sessionId } ?: return
-        auraChatSessions.clear()
-        activeSessionId.value = sessionId
-        auraMessages.value = session.messages
-        auraErrorMessage.value = null
-        lastAuraPrompt = null
-        lastAuraBitmap = null
-        lastAuraAudioName = null
-        lastAuraAttachmentType = null
-    }
-
-    fun deleteAuraSession(sessionId: String) {
-        auraSessions.update { list -> list.filter { it.id != sessionId } }
-        if (activeSessionId.value == sessionId) {
-            startNewAuraChat()
-        }
-    }
-
-    private fun saveCurrentSessionToHistoryIfNeeded() {
-        val currentMsgs = auraMessages.value
-        val userMsg = currentMsgs.firstOrNull { it.sender == "user" }
-        if (userMsg != null) {
-            val title = userMsg.text.take(36).trim().ifBlank { "Aura AI Chat" }
-            val currentId = activeSessionId.value ?: java.util.UUID.randomUUID().toString()
-            activeSessionId.value = currentId
-            auraSessions.update { list ->
-                val existing = list.indexOfFirst { it.id == currentId }
-                if (existing >= 0) {
-                    list.toMutableList().apply {
-                        this[existing] = AuraChatSession(
-                            id = currentId,
-                            title = title,
-                            messages = currentMsgs,
-                            timestamp = System.currentTimeMillis()
-                        )
-                    }
-                } else {
-                    listOf(
-                        AuraChatSession(
-                            id = currentId,
-                            title = title,
-                            messages = currentMsgs,
-                            timestamp = System.currentTimeMillis()
-                        )
-                    ) + list
-                }
-            }
-        }
-    }
-
-    fun resetAuraChat() {
-        startNewAuraChat()
-    }
-
-    fun askAuraWithPrompt(prompt: String) {
-        _activeAcademicScreen.value = null
-        isToolsScreenOpen.value = false
-        isMenuScreenOpen.value = false
-        isProfileScreenOpen.value = false
-        _currentTab.value = "aura"
-        sendAuraMessage(prompt)
-    }
-
     // Theme Mode (false = Clean Light, true = Deep Slate Dark)
     val isDarkTheme = MutableStateFlow(false)
     fun setDarkTheme(isDark: Boolean) { isDarkTheme.value = isDark }
@@ -557,7 +412,6 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
     val isCreateRippleModalOpen = MutableStateFlow(false)
     val isPlusPopupOpen = MutableStateFlow(false)
     val isNotificationsOpen = MutableStateFlow(false)
-    val isToolsScreenOpen = MutableStateFlow(false)
     val isNewChatDialogOpen = MutableStateFlow(false)
     val isAccountsModalOpen = MutableStateFlow(false)
     val isProfileScreenOpen = MutableStateFlow(false)
@@ -573,9 +427,6 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
 
     fun openNotifications() { isNotificationsOpen.value = true }
     fun closeNotifications() { isNotificationsOpen.value = false }
-
-    fun openToolsScreen() { isToolsScreenOpen.value = true }
-    fun closeToolsScreen() { isToolsScreenOpen.value = false }
 
     fun openNewChatDialog() { isNewChatDialogOpen.value = true }
     fun closeNewChatDialog() { isNewChatDialogOpen.value = false }
@@ -595,7 +446,6 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
     fun openThemeModal() { isThemeModalOpen.value = true }
     fun closeThemeModal() { isThemeModalOpen.value = false }
 
-    fun clearAuraError() { auraErrorMessage.value = null }
 
     fun toggleLikeRipple(postId: Int) {
         val list = ripplePosts.value.toMutableList()
@@ -1158,227 +1008,7 @@ class PolyViewModel(private val repository: PolyRepository) : ViewModel() {
         }
     }
 
-    private var lastAuraBitmap: Bitmap? = null
-    private var lastAuraAudioName: String? = null
-    private var lastAuraAttachmentType: String? = null
 
-    fun retryLastAuraPrompt() {
-        val prompt = lastAuraPrompt ?: return
-        if (isAuraGenerating.value) return
-        sendAuraMessage(
-            query = prompt,
-            imageBitmap = lastAuraBitmap,
-            audioName = lastAuraAudioName,
-            attachmentType = lastAuraAttachmentType,
-            appendUserBubble = false
-        )
-    }
-
-    fun retrySingleAuraModel(messageId: String) {
-        val target = auraMessages.value.find { it.id == messageId } ?: return
-        val prompt = target.promptForRetry ?: lastAuraPrompt ?: return
-        if (isAuraGenerating.value) return
-
-        viewModelScope.launch {
-            auraMessages.update { list ->
-                list.map { msg ->
-                    if (msg.id == messageId) {
-                        msg.copy(text = "", isStreaming = true, errorMessage = null)
-                    } else msg
-                }
-            }
-            try {
-                val chat = getOrCreateAuraChat("gemini-3.5-flash-lite")
-                val accumulatedText = StringBuilder()
-                val promptContent = if (lastAuraBitmap != null) {
-                    content {
-                        image(lastAuraBitmap!!)
-                        text(prompt)
-                    }
-                } else {
-                    content {
-                        text(prompt)
-                    }
-                }
-
-                withTimeout(45_000L) {
-                    chat.sendMessageStream(promptContent).collect { chunk ->
-                        val chunkText = chunk.text.orEmpty()
-                        if (chunkText.isNotEmpty()) {
-                            accumulatedText.append(chunkText)
-                            val snapshot = accumulatedText.toString()
-                            auraMessages.update { list ->
-                                list.map { msg ->
-                                    if (msg.id == messageId) {
-                                        msg.copy(text = snapshot, isStreaming = true)
-                                    } else msg
-                                }
-                            }
-                        }
-                    }
-                }
-                val finalText = accumulatedText.toString()
-                auraMessages.update { list ->
-                    list.map { msg ->
-                        if (msg.id == messageId) {
-                            msg.copy(
-                                isStreaming = false,
-                                errorMessage = if (finalText.isBlank()) "কোনো উত্তর পাওয়া যায়নি।" else null
-                            )
-                        } else msg
-                    }
-                }
-            } catch (e: Exception) {
-                auraMessages.update { list ->
-                    list.map { msg ->
-                        if (msg.id == messageId) {
-                            msg.copy(isStreaming = false, errorMessage = e.localizedMessage ?: "ত্রুটি হয়েছে")
-                        } else msg
-                    }
-                }
-            }
-        }
-    }
-
-    fun sendAuraMessage(
-        query: String,
-        imageBitmap: Bitmap? = null,
-        audioName: String? = null,
-        attachmentType: String? = null,
-        appendUserBubble: Boolean = true
-    ) {
-        val trimmedQuery = query.trim()
-        if ((trimmedQuery.isBlank() && imageBitmap == null && audioName == null) || isAuraGenerating.value) return
-        lastAuraPrompt = trimmedQuery
-        lastAuraBitmap = imageBitmap
-        lastAuraAudioName = audioName
-        lastAuraAttachmentType = attachmentType
-
-        val currentTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
-        val isFirstUserPrompt = auraMessages.value.none { it.sender == "user" }
-
-        if (appendUserBubble) {
-            val userMsg = AuraMessage(
-                sender = "user",
-                text = trimmedQuery,
-                time = currentTime,
-                attachmentType = attachmentType,
-                attachmentName = audioName ?: if (imageBitmap != null) "ছবি সংযুক্ত" else null
-            )
-            auraMessages.update { it + userMsg }
-        }
-
-        auraErrorMessage.value = null
-        isAuraGenerating.value = true
-
-        val user = activeUser.value
-        val basePromptText = when {
-            audioName != null && trimmedQuery.isNotBlank() -> "[সংযুক্ত অডিও ফাইল: $audioName]\n$trimmedQuery"
-            audioName != null -> "[সংযুক্ত অডিও ফাইল: $audioName]\nএই অডিওটির তথ্য বা বিষয়বস্তু সম্পর্কে সহায়তা করুন।"
-            imageBitmap != null && trimmedQuery.isBlank() -> "এই ছবিটি বিশ্লেষণ করুন এবং শিক্ষার্থীদের জন্য প্রয়োজনীয় তথ্য বা সমাধান দিন।"
-            else -> trimmedQuery
-        }
-
-        val contextualPrompt = if (user != null && isFirstUserPrompt) {
-            "[Student context: ${user.polytechnicName}, Department: ${user.departmentName}, Semester: ${user.semester}]\n$basePromptText"
-        } else {
-            basePromptText
-        }
-
-        val replyId = java.util.UUID.randomUUID().toString()
-        val auraSlotMsg = AuraMessage(
-            id = replyId,
-            sender = "aura",
-            text = "",
-            time = currentTime,
-            modelId = "gemini-3.5-flash-lite",
-            modelDisplayName = "Aura A17",
-            isStreaming = true,
-            errorMessage = null,
-            promptForRetry = trimmedQuery
-        )
-
-        auraMessages.update { it + auraSlotMsg }
-
-        viewModelScope.launch {
-            try {
-                val chat = getOrCreateAuraChat("gemini-3.5-flash-lite")
-                val accumulatedText = StringBuilder()
-
-                val promptContent = if (imageBitmap != null) {
-                    content {
-                        image(imageBitmap)
-                        text(contextualPrompt)
-                    }
-                } else {
-                    content {
-                        text(contextualPrompt)
-                    }
-                }
-
-                withTimeout(45_000L) {
-                    chat.sendMessageStream(promptContent).collect { chunk ->
-                        val chunkText = chunk.text.orEmpty()
-                        if (chunkText.isNotEmpty()) {
-                            accumulatedText.append(chunkText)
-                            val replyTime = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date())
-                            val snapshot = accumulatedText.toString()
-                            auraMessages.update { list ->
-                                list.map { msg ->
-                                    if (msg.id == replyId) {
-                                        msg.copy(text = snapshot, time = replyTime, isStreaming = true)
-                                    } else msg
-                                }
-                            }
-                        }
-                    }
-                }
-
-                val finalText = accumulatedText.toString()
-                auraMessages.update { list ->
-                    list.map { msg ->
-                        if (msg.id == replyId) {
-                            if (finalText.isBlank()) {
-                                msg.copy(
-                                    isStreaming = false,
-                                    errorMessage = "Aura A17 কোনো উত্তর দেয়নি। আবার চেষ্টা করুন।"
-                                )
-                            } else {
-                                msg.copy(isStreaming = false, errorMessage = null)
-                            }
-                        } else msg
-                    }
-                }
-                saveCurrentSessionToHistoryIfNeeded()
-            } catch (e: TimeoutCancellationException) {
-                Log.e(AURA_TAG, "Aura A17 timed out", e)
-                auraMessages.update { list ->
-                    list.map { msg ->
-                        if (msg.id == replyId) {
-                            msg.copy(
-                                isStreaming = false,
-                                errorMessage = "সময় শেষ হয়েছে (৪৫ সেকেন্ড)। আবার চেষ্টা করুন।"
-                            )
-                        } else msg
-                    }
-                }
-                auraErrorMessage.value = "Aura A17 উত্তরের সময় শেষ হয়েছে।"
-            } catch (e: Exception) {
-                Log.e(AURA_TAG, "Aura A17 generation failed", e)
-                val err = e.localizedMessage ?: "নেটওয়ার্ক সমস্যা বা সার্ভার ত্রুটি।"
-                auraMessages.update { list ->
-                    list.map { msg ->
-                        if (msg.id == replyId) {
-                            msg.copy(isStreaming = false, errorMessage = "ত্রুটি: $err")
-                        } else msg
-                    }
-                }
-                auraErrorMessage.value = "Aura A17: $err"
-            } finally {
-                isAuraGenerating.value = false
-            }
-        }
-    }
 
     // Days list for Class Routine (Sat-Thu) & Daily Routine (all 7 days Sat-Fri)
     val daysOfWeek = listOf("শনিবার", "রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার")

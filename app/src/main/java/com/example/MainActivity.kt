@@ -51,7 +51,6 @@ import com.example.ui.screens.RoutineScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SyllabusScreen
 import com.example.ui.screens.TeacherRoutineScreen
-import com.example.ui.screens.ToolsScreen
 import com.example.ui.theme.LocalBlicoraPalette
 import com.example.ui.theme.MyApplicationTheme
 import com.example.ui.viewmodel.AuthScreenState
@@ -137,7 +136,6 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
     val isThemeOpen by viewModel.isThemeModalOpen.collectAsStateWithLifecycle()
     val isPlusPopupOpen by viewModel.isPlusPopupOpen.collectAsStateWithLifecycle()
     val isNotificationsOpen by viewModel.isNotificationsOpen.collectAsStateWithLifecycle()
-    val isToolsScreenOpen by viewModel.isToolsScreenOpen.collectAsStateWithLifecycle()
     val isMenuScreenOpen by viewModel.isMenuScreenOpen.collectAsStateWithLifecycle()
     val isNavVisible by viewModel.isNavVisible.collectAsStateWithLifecycle()
     val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
@@ -168,7 +166,6 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
         enabled = activeHubTool != null ||
             activeAcademicScreen != null ||
             isNotificationsOpen ||
-            isToolsScreenOpen ||
             isProfileScreenOpen ||
             isMenuScreenOpen ||
             activeChatContact != null ||
@@ -179,7 +176,6 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
             activeHubTool != null -> viewModel.closeHubTool()
             activeAcademicScreen != null -> viewModel.closeAcademicScreen()
             isNotificationsOpen -> viewModel.closeNotifications()
-            isToolsScreenOpen -> viewModel.closeToolsScreen()
             isProfileScreenOpen -> viewModel.closeProfileScreen()
             isMenuScreenOpen -> viewModel.closeMenuScreen()
             activeChatContact != null -> viewModel.closeChat()
@@ -242,11 +238,6 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
             viewModel = viewModel,
             onBack = { viewModel.closeNotifications() }
         )
-    } else if (isToolsScreenOpen) {
-        ToolsScreen(
-            viewModel = viewModel,
-            onBack = { viewModel.closeToolsScreen() }
-        )
     } else if (isProfileScreenOpen) {
         ProfileScreen(
             user = activeUser,
@@ -260,7 +251,6 @@ fun BlicoraDashboard(viewModel: PolyViewModel) {
             },
             onLogout = {
                 viewModel.closeProfileScreen()
-                viewModel.closeToolsScreen()
                 viewModel.closeMenuScreen()
                 viewModel.logout()
             }

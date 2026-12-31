@@ -277,11 +277,6 @@ fun SyllabusScreen(
                             quickNoteSubject = subject
                             noteTitle = "${subject.nameBn} (${subject.code}) নোট"
                             noteContent = ""
-                        },
-                        onAskAura = {
-                            viewModel.askAuraWithPrompt(
-                                "BTEB পলিটেকনিক বিষয় '${subject.nameBn} (${subject.nameEn}, কোড: ${subject.code})' এর গুরুত্বপূর্ণ অধ্যায় ও পরীক্ষায় ভালো করার সংক্ষিপ্ত গাইডলাইন বাংলায় দাও।"
-                            )
                         }
                     )
                 }
@@ -364,8 +359,7 @@ fun SyllabusScreen(
 fun SubjectCardItem(
     subject: Subject,
     onSendToCgpa: () -> Unit,
-    onCreateNote: () -> Unit,
-    onAskAura: () -> Unit
+    onCreateNote: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -450,18 +444,6 @@ fun SubjectCardItem(
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(
-                    onClick = onAskAura,
-                    modifier = Modifier.testTag("aura_subject_btn_${subject.code}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Aura গাইড", fontSize = 11.5.sp)
-                }
 
                 TextButton(
                     onClick = onCreateNote,

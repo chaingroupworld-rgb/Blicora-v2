@@ -17,23 +17,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Engineering
+import androidx.compose.material.icons.filled.EventNote
+import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.NotificationImportant
 import androidx.compose.material.icons.filled.Paid
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Style
@@ -41,8 +45,6 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,14 +70,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.theme.LocalBlicoraPalette
 import com.example.ui.viewmodel.PolyViewModel
 
-data class HubToolCardSpec(
+data class HubDailyCardSpec(
     val id: String,
     val title: String,
     val subtitle: String,
-    val category: String, // "অ্যাকাডেমিক", "ল্যাব ও প্রজেক্ট", "ক্যারিয়ার", "লাইফস্টাইল"
     val icon: ImageVector,
-    val accentColor: Color,
-    val badge: String? = null
+    val iconContainerColor: Color,
+    val iconTintColor: Color,
+    val onClick: () -> Unit
 )
 
 @Composable
@@ -86,128 +88,216 @@ fun HubScreen(
     val palette = LocalBlicoraPalette.current
     val activeTool by viewModel.activeHubTool.collectAsStateWithLifecycle()
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
+    val currentDayRoutines by viewModel.currentDayRoutines.collectAsStateWithLifecycle()
+    val allNotes by viewModel.allNotes.collectAsStateWithLifecycle()
+    val assignments by viewModel.assignments.collectAsStateWithLifecycle()
 
     var searchQuery by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("সকল") }
 
-    val categories = listOf("সকল", "অ্যাকাডেমিক", "ল্যাব ও প্রজেক্ট", "ক্যারিয়ার", "লাইফস্টাইল")
-
-    val allTools = remember {
+    // 1. Primary "প্রতিদিন লাগে" 6 Cards (matching the user's mockup image)
+    val dailyCards = remember(allNotes.size, assignments.size) {
         listOf(
-            HubToolCardSpec(
+            HubDailyCardSpec(
+                id = "routine",
+                title = "ক্লাস রুটিন",
+                subtitle = "আজকের ক্লাস",
+                icon = Icons.Default.CalendarMonth,
+                iconContainerColor = Color(0xFFD1FAE5),
+                iconTintColor = Color(0xFF059669),
+                onClick = { viewModel.openAcademicScreen("routine") }
+            ),
+            HubDailyCardSpec(
                 id = "questions",
-                title = "বিগত সালের প্রশ্ন ব্যাংক",
-                subtitle = "BTEB বোর্ড পরীক্ষার ক, খ ও গ বিভাগের সমাধান",
-                category = "অ্যাকাডেমিক",
+                title = "প্রশ্ন ব্যাংক",
+                subtitle = "বিগত সালের প্রশ্ন",
                 icon = Icons.Default.MenuBook,
-                accentColor = Color(0xFF4F46E5),
-                badge = "জনপ্রিয়"
+                iconContainerColor = Color(0xFFEDE9FE),
+                iconTintColor = Color(0xFF7C3AED),
+                onClick = { viewModel.openHubTool("questions") }
             ),
-            HubToolCardSpec(
-                id = "labs",
-                title = "ল্যাব প্র্যাকটিক্যাল গাইড",
-                subtitle = "সার্কিট ও কোডসহ ল্যাব এক্সপেরিমেন্ট ম্যানুয়াল",
-                category = "ল্যাব ও প্রজেক্ট",
-                icon = Icons.Default.Engineering,
-                accentColor = Color(0xFF059669),
-                badge = "প্র্যাকটিক্যাল"
+            HubDailyCardSpec(
+                id = "notes",
+                title = "নোট",
+                subtitle = "${allNotes.size}টি সংরক্ষিত",
+                icon = Icons.Default.EditNote,
+                iconContainerColor = Color(0xFFFFEDD5),
+                iconTintColor = Color(0xFFEA580C),
+                onClick = { viewModel.openAcademicScreen("notes") }
             ),
-            HubToolCardSpec(
-                id = "pomodoro",
-                title = "পোমোডোরো স্টাডি টাইমার",
-                subtitle = "২৫ মিনিট ফোকাস ও ৫ মিনিট বিরতির স্মার্ট টাইমার",
-                category = "লাইফস্টাইল",
-                icon = Icons.Default.Timer,
-                accentColor = Color(0xFFEA580C),
-                badge = "ফোকাস"
-            ),
-            HubToolCardSpec(
-                id = "viva",
-                title = "টেকনিক্যাল ভাইভা প্রস্তুতি",
-                subtitle = "বোর্ড ও জব ভাইভার গুরুত্বপূর্ণ প্রশ্নোত্তর",
-                category = "অ্যাকাডেমিক",
-                icon = Icons.Default.RecordVoiceOver,
-                accentColor = Color(0xFF7C3AED)
-            ),
-            HubToolCardSpec(
-                id = "industrial",
-                title = "ইন্ডাস্ট্রিয়াল এটাচমেন্ট গাইড",
-                subtitle = "৮ম সেমিস্টার ইন্টার্নশিপ, লগবুক ও ডিফেন্স",
-                category = "ক্যারিয়ার",
-                icon = Icons.Default.Work,
-                accentColor = Color(0xFF2563EB),
-                badge = "৮ম সেমিস্টার"
-            ),
-            HubToolCardSpec(
-                id = "projects",
-                title = "প্রজেক্ট শোকেস ও আইডিয়া",
-                subtitle = "IoT, আরডুইনো ও ডিপ্লোমা ফাইনাল প্রজেক্ট",
-                category = "ল্যাব ও প্রজেক্ট",
-                icon = Icons.Default.Lightbulb,
-                accentColor = Color(0xFFD97706)
-            ),
-            HubToolCardSpec(
-                id = "cv",
-                title = "ডিপ্লোমা সিভি ও রেজুমে মেকার",
-                subtitle = "ইঞ্জিনিয়ারিং চাকরির উপযোগী প্রফেশনাল সিভি",
-                category = "ক্যারিয়ার",
-                icon = Icons.Default.Description,
-                accentColor = Color(0xFF0284C7)
-            ),
-            HubToolCardSpec(
+            HubDailyCardSpec(
                 id = "assignments",
-                title = "অ্যাসাইনমেন্ট ও রিপোর্ট ট্র্যাকার",
-                subtitle = "ল্যাব রিপোর্ট জমা ও ডেডলাইনের রিমাইন্ডার",
-                category = "অ্যাকাডেমিক",
+                title = "অ্যাসাইনমেন্ট",
+                subtitle = "জমার তারিখ",
                 icon = Icons.Default.Assignment,
-                accentColor = Color(0xFF16A34A)
+                iconContainerColor = Color(0xFFDCFCE7),
+                iconTintColor = Color(0xFF16A34A),
+                onClick = { viewModel.openHubTool("assignments") }
             ),
-            HubToolCardSpec(
-                id = "flashcards",
-                title = "রিভিশন কার্ড ও ফর্মুলা চিটশিট",
-                subtitle = "পরীক্ষার আগের রাতের জরুরি সংজ্ঞা ও সূত্র",
-                category = "অ্যাকাডেমিক",
-                icon = Icons.Default.Style,
-                accentColor = Color(0xFF9333EA)
+            HubDailyCardSpec(
+                id = "syllabus",
+                title = "সিলেবাস",
+                subtitle = "বিষয় ও অধ্যায়",
+                icon = Icons.Default.FormatListBulleted,
+                iconContainerColor = Color(0xFFDBEAFE),
+                iconTintColor = Color(0xFF2563EB),
+                onClick = { viewModel.openAcademicScreen("syllabus") }
             ),
-            HubToolCardSpec(
-                id = "calc",
-                title = "ইঞ্জিনিয়ারিং টুলবক্স ক্যালকুলেটর",
-                subtitle = "রেজিস্টর কালার, ওহম ও কংক্রিট রেশিও",
-                category = "ল্যাব ও প্রজেক্ট",
+            HubDailyCardSpec(
+                id = "cgpa",
+                title = "CGPA",
+                subtitle = "রেজাল্ট হিসাব",
                 icon = Icons.Default.Calculate,
-                accentColor = Color(0xFF0D9488)
-            ),
-            HubToolCardSpec(
-                id = "notices",
-                title = "বোর্ড নোটিস ও কাউন্টডাউন",
-                subtitle = "সেমিস্টার ফাইনাল ও ফরম ফিলাপ কাউন্টডাউন",
-                category = "লাইফস্টাইল",
-                icon = Icons.Default.HourglassTop,
-                accentColor = Color(0xFFE11D48)
-            ),
-            HubToolCardSpec(
-                id = "mess",
-                title = "মেস ও ডেইলি খরচ ম্যানেজার",
-                subtitle = "ছাত্রাবাস মিল, রুম ভাড়া ও হাতখরচ হিসাব",
-                category = "লাইফস্টাইল",
-                icon = Icons.Default.Paid,
-                accentColor = Color(0xFF059669)
+                iconContainerColor = Color(0xFFCCFBF1),
+                iconTintColor = Color(0xFF0D9488),
+                onClick = { viewModel.openAcademicScreen("cgpa") }
             )
         )
     }
 
-    val filteredTools = remember(searchQuery, selectedCategory) {
-        allTools.filter { tool ->
-            val matchesCategory = selectedCategory == "সকল" || tool.category == selectedCategory
-            val matchesSearch = searchQuery.isBlank() ||
-                tool.title.contains(searchQuery, ignoreCase = true) ||
-                tool.subtitle.contains(searchQuery, ignoreCase = true)
-            matchesCategory && matchesSearch
-        }
+    // 2. Secondary Essential Student Tools moved from three-line menu & hub
+    val otherTools = remember {
+        listOf(
+            HubDailyCardSpec(
+                id = "labs",
+                title = "ল্যাব গাইড",
+                subtitle = "সার্কিট ও কোডসহ ল্যাব",
+                icon = Icons.Default.Engineering,
+                iconContainerColor = Color(0xFFECFDF5),
+                iconTintColor = Color(0xFF059669),
+                onClick = { viewModel.openHubTool("labs") }
+            ),
+            HubDailyCardSpec(
+                id = "viva",
+                title = "ভাইভা প্রস্তুতি",
+                subtitle = "ডিফেন্স ও বোর্ড প্রশ্ন",
+                icon = Icons.Default.RecordVoiceOver,
+                iconContainerColor = Color(0xFFF3E8FF),
+                iconTintColor = Color(0xFF7C3AED),
+                onClick = { viewModel.openHubTool("viva") }
+            ),
+            HubDailyCardSpec(
+                id = "pomodoro",
+                title = "পোমোডোরো",
+                subtitle = "২৫ মি. ফোকাস টাইমার",
+                icon = Icons.Default.Timer,
+                iconContainerColor = Color(0xFFFFF7ED),
+                iconTintColor = Color(0xFFEA580C),
+                onClick = { viewModel.openHubTool("pomodoro") }
+            ),
+            HubDailyCardSpec(
+                id = "cv",
+                title = "সিভি মেকার",
+                subtitle = "প্রফেশনাল ১-পেজ সিভি",
+                icon = Icons.Default.Description,
+                iconContainerColor = Color(0xFFE0F2FE),
+                iconTintColor = Color(0xFF0284C7),
+                onClick = { viewModel.openHubTool("cv") }
+            ),
+            HubDailyCardSpec(
+                id = "industrial",
+                title = "ইন্ডাস্ট্রিয়াল এটাচমেন্ট",
+                subtitle = "৮ম সেমিস্টার ইন্টার্নশিপ",
+                icon = Icons.Default.Work,
+                iconContainerColor = Color(0xFFEFF6FF),
+                iconTintColor = Color(0xFF2563EB),
+                onClick = { viewModel.openHubTool("industrial") }
+            ),
+            HubDailyCardSpec(
+                id = "projects",
+                title = "প্রজেক্ট শোকেস",
+                subtitle = "IoT ও আরডুইনো আইডিয়া",
+                icon = Icons.Default.Lightbulb,
+                iconContainerColor = Color(0xFFFEF3C7),
+                iconTintColor = Color(0xFFD97706),
+                onClick = { viewModel.openHubTool("projects") }
+            ),
+            HubDailyCardSpec(
+                id = "calc",
+                title = "টুলবক্স ক্যালকুলেটর",
+                subtitle = "ওহম, রেজিস্টর ও কংক্রিট",
+                icon = Icons.Default.Calculate,
+                iconContainerColor = Color(0xFFCCFBF1),
+                iconTintColor = Color(0xFF0D9488),
+                onClick = { viewModel.openHubTool("calc") }
+            ),
+            HubDailyCardSpec(
+                id = "mess",
+                title = "মেস খরচ",
+                subtitle = "ছাত্রাবাস মিল ও বাজেট",
+                icon = Icons.Default.Paid,
+                iconContainerColor = Color(0xFFD1FAE5),
+                iconTintColor = Color(0xFF059669),
+                onClick = { viewModel.openHubTool("mess") }
+            ),
+            HubDailyCardSpec(
+                id = "notices",
+                title = "কাউন্টডাউন",
+                subtitle = "বোর্ড ফাইনাল ও ফরম ফিলাপ",
+                icon = Icons.Default.HourglassTop,
+                iconContainerColor = Color(0xFFFFE4E6),
+                iconTintColor = Color(0xFFE11D48),
+                onClick = { viewModel.openHubTool("notices") }
+            ),
+            HubDailyCardSpec(
+                id = "flashcards",
+                title = "রিভিশন কার্ড",
+                subtitle = "জরুরি সংজ্ঞা ও সূত্র",
+                icon = Icons.Default.Style,
+                iconContainerColor = Color(0xFFF3E8FF),
+                iconTintColor = Color(0xFF9333EA),
+                onClick = { viewModel.openHubTool("flashcards") }
+            ),
+            HubDailyCardSpec(
+                id = "daily_routine",
+                title = "দৈনিক রুটিন",
+                subtitle = "আজকের কার্যক্রম ও পড়াশোনা",
+                icon = Icons.Default.EventNote,
+                iconContainerColor = Color(0xFFE0E7FF),
+                iconTintColor = Color(0xFF4F46E5),
+                onClick = { viewModel.openAcademicScreen("daily_routine") }
+            ),
+            HubDailyCardSpec(
+                id = "teacher_routine",
+                title = "টিচার্স রুটিন",
+                subtitle = "শিক্ষকদের সময়সূচী ও ছবি",
+                icon = Icons.Default.School,
+                iconContainerColor = Color(0xFFEDE9FE),
+                iconTintColor = Color(0xFF7C3AED),
+                onClick = { viewModel.openAcademicScreen("teacher_routine") }
+            ),
+            HubDailyCardSpec(
+                id = "groups",
+                title = "ক্যাম্পাস গ্রুপ",
+                subtitle = "ডিপার্টমেন্টের স্টাডি গ্রুপ",
+                icon = Icons.Default.Groups,
+                iconContainerColor = Color(0xFFE0F2FE),
+                iconTintColor = Color(0xFF0284C7),
+                onClick = { viewModel.openAcademicScreen("groups") }
+            ),
+            HubDailyCardSpec(
+                id = "clash",
+                title = "ক্লাস ক্ল্যাশ চেকার",
+                subtitle = "একই সময়ে দুই ক্লাস চেক",
+                icon = Icons.Default.Schedule,
+                iconContainerColor = Color(0xFFFEE2E2),
+                iconTintColor = Color(0xFFDC2626),
+                onClick = { viewModel.openAcademicScreen("clash") }
+            )
+        )
     }
 
-    // Render active sub-screen if opened, else show Hub Dashboard
+    // Filter tools based on search query
+    val filteredDaily = remember(searchQuery, dailyCards) {
+        if (searchQuery.isBlank()) dailyCards
+        else dailyCards.filter { it.title.contains(searchQuery, ignoreCase = true) || it.subtitle.contains(searchQuery, ignoreCase = true) }
+    }
+
+    val filteredOther = remember(searchQuery, otherTools) {
+        if (searchQuery.isBlank()) otherTools
+        else otherTools.filter { it.title.contains(searchQuery, ignoreCase = true) || it.subtitle.contains(searchQuery, ignoreCase = true) }
+    }
+
+    // Check if sub-tool screen is open
     if (activeTool != null) {
         HubToolRouter(
             toolId = activeTool!!,
@@ -221,38 +311,52 @@ fun HubScreen(
                 .background(palette.background),
             contentPadding = PaddingValues(bottom = 90.dp)
         ) {
-            // Header Banner
+            // 1. GORGEOUS HERO BANNER CARD (Exact design from user mockup)
             item {
-                HubHeaderBanner(
-                    userName = activeUser?.fullName ?: "পলিটেকনিক শিক্ষার্থী",
-                    deptName = activeUser?.departmentName ?: "ইঞ্জিনিয়ারিং",
-                    semester = activeUser?.semester ?: 1
+                HubMockupHeroCard(
+                    activeUser = activeUser,
+                    nextRoutineItem = currentDayRoutines.firstOrNull()
                 )
             }
 
-            // Quick Search Field
+            // 2. SEARCH BOX ("টুল খুঁজুন")
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("১২টি স্টুডেন্ট টুল খুঁজুন (প্রশ্ন, ল্যাব, সিভি, মেস)...") },
+                        placeholder = {
+                            Text(
+                                text = "টুল খুঁজুন",
+                                color = Color(0xFF94A3B8),
+                                fontSize = 14.5.sp
+                            )
+                        },
                         leadingIcon = {
-                            Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF4F46E5))
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = Color(0xFF2563EB),
+                                modifier = Modifier.size(20.dp)
+                            )
                         },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                    Icon(
+                                        imageVector = Icons.Default.Clear,
+                                        contentDescription = "Clear",
+                                        tint = Color(0xFF64748B)
+                                    )
                                 }
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("hub_search_field")
@@ -260,232 +364,294 @@ fun HubScreen(
                 }
             }
 
-            // Category Filter Chips
+            // 3. SECTION: প্রতিদিন লাগে
             item {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Text(
+                    text = "প্রতিদিন লাগে",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF0F172A),
+                        fontSize = 20.sp
+                    ),
+                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp)
+                )
+            }
+
+            // 4. 2-COLUMN GRID FOR "প্রতিদিন লাগে"
+            items(filteredDaily.chunked(2)) { pair ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(categories) { cat ->
-                        FilterChip(
-                            selected = selectedCategory == cat,
-                            onClick = { selectedCategory = cat },
-                            label = { Text(cat) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0xFF4F46E5),
-                                selectedLabelColor = Color.White
-                            )
+                    HubGridItemCard(
+                        card = pair[0],
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (pair.size > 1) {
+                        HubGridItemCard(
+                            card = pair[1],
+                            modifier = Modifier.weight(1f)
                         )
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
 
-            // Section Title
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+            // 5. SECTION: অন্যান্য প্রয়োজনীয় টুলস (Campus, Skill & Engineering Tools)
+            if (filteredOther.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "পলিটেকনিক স্টুডেন্ট টুলকিট (${filteredTools.size})",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = palette.textMain
-                        )
-                    )
-                    Text(
-                        text = "১০০% অফলাইন",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF16A34A)
-                        )
+                        text = "অন্যান্য প্রয়োজনীয় টুলস",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF0F172A),
+                            fontSize = 19.sp
+                        ),
+                        modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp)
                     )
                 }
-            }
 
-            // 12 Tools List Cards
-            items(filteredTools) { tool ->
-                HubToolCard(
-                    tool = tool,
-                    onClick = { viewModel.openHubTool(tool.id) }
-                )
+                items(filteredOther.chunked(2)) { pair ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        HubGridItemCard(
+                            card = pair[0],
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (pair.size > 1) {
+                            HubGridItemCard(
+                                card = pair[1],
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
             }
         }
     }
 }
 
+// ======================================================================
+// HERO BANNER CARD MATCHING USER MOCKUP EXACTLY
+// ======================================================================
 @Composable
-private fun HubHeaderBanner(userName: String, deptName: String, semester: Int) {
+private fun HubMockupHeroCard(
+    activeUser: com.example.data.model.UserProfile?,
+    nextRoutineItem: com.example.data.model.RoutineItem?
+) {
     val semesterBangla = listOf("১ম", "২য়", "৩য়", "৪র্থ", "৫ম", "৬ষ্ঠ", "৭ম", "৮ম")
-    val semLabel = semesterBangla.getOrElse(semester - 1) { "১ম" }
+    val semLabel = semesterBangla.getOrElse((activeUser?.semester ?: 6) - 1) { "৬ষ্ঠ" }
+
+    // User greeting name
+    val rawName = activeUser?.fullName?.trim()?.ifBlank { "তানভীর" } ?: "তানভীর"
+    val displayName = if (rawName.contains(" ")) rawName.substringAfterLast(" ") else rawName
+
+    // Next class details
+    val className = nextRoutineItem?.subjectName ?: "ডেটা স্ট্রাকচার"
+    val classRoomAndTime = if (nextRoutineItem != null) {
+        "${nextRoutineItem.roomNo.ifBlank { "ল্যাব ২" }}, ${nextRoutineItem.timeSlot.ifBlank { "১০:৩০" }}"
+    } else {
+        "ল্যাব ২, ১০:৩০"
+    }
 
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag("hub_hero_card")
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF4338CA), Color(0xFF3B82F6), Color(0xFF06B6D4))
+                    Brush.horizontalGradient(
+                        colors = listOf(
+                            Color(0xFF2848D7), // Deep Cobalt Blue
+                            Color(0xFF1E60E8),
+                            Color(0xFF06B6D4)  // Vibrant Cyan
+                        )
                     )
                 )
                 .padding(20.dp)
         ) {
             Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White.copy(alpha = 0.2f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "BTEB স্টাডি হাব",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFF10B981))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "$deptName • $semLabel সেমিস্টার",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
                 Text(
-                    text = "স্বাগতম, $userName!",
-                    style = MaterialTheme.typography.headlineSmall.copy(
+                    text = "স্বাগতম, $displayName!",
+                    style = MaterialTheme.typography.headlineMedium.copy(
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White,
-                        fontSize = 22.sp
+                        fontSize = 24.sp
                     )
                 )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "বোর্ড প্রশ্ন, ল্যাব ম্যানুয়াল, সিভি মেকার ও মেস খরচ—সকল সমাধান এক স্ক্রিনে",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 12.5.sp
-                    )
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HubToolCard(
-    tool: HubToolCardSpec,
-    onClick: () -> Unit
-) {
-    val palette = LocalBlicoraPalette.current
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = palette.surface),
-        border = BorderStroke(1.dp, palette.border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 5.dp)
-            .clickable(onClick = onClick)
-            .testTag("hub_tool_${tool.id}")
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(tool.accentColor.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = tool.icon,
-                    contentDescription = tool.title,
-                    tint = tool.accentColor,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = tool.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = palette.textMain,
-                            fontSize = 15.sp
-                        )
-                    )
-                    if (tool.badge != null) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = tool.accentColor.copy(alpha = 0.15f)
-                        ) {
-                            Text(
-                                text = tool.badge,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = tool.accentColor,
-                                    fontSize = 10.sp
-                                ),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
 
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = tool.subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = palette.textMuted,
-                        fontSize = 12.sp
+                    text = "${activeUser?.departmentName ?: "CST"}, $semLabel সেমিস্টার",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = Color.White.copy(alpha = 0.92f),
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Medium
                     )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Inner White Pill / Next Class Card
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            // Circular Clock Icon
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFEFF6FF)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AccessTime,
+                                    contentDescription = null,
+                                    tint = Color(0xFF2563EB),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column {
+                                Text(
+                                    text = "পরের ক্লাস: $className",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0F172A),
+                                        fontSize = 14.5.sp
+                                    ),
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.height(1.dp))
+                                Text(
+                                    text = classRoomAndTime,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = Color(0xFF64748B),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Normal
+                                    ),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+
+                        // Right Badge "২০ মিনিট"
+                        Text(
+                            text = "২০ মিনিট",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                color = Color(0xFF2563EB),
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ======================================================================
+// 2-COLUMN GRID ITEM CARD MATCHING USER MOCKUP EXACTLY
+// ======================================================================
+@Composable
+private fun HubGridItemCard(
+    card: HubDailyCardSpec,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, Color(0xFFF1F5F9)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = modifier
+            .height(124.dp)
+            .clickable(onClick = card.onClick)
+            .testTag("hub_card_${card.id}")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Icon with rounded soft container
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(card.iconContainerColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = card.icon,
+                    contentDescription = card.title,
+                    tint = card.iconTintColor,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+
+            Column {
+                Text(
+                    text = card.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A),
+                        fontSize = 15.5.sp
+                    ),
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = card.subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = Color(0xFF64748B),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal
+                    ),
+                    maxLines = 1
                 )
             }
         }
     }
 }
 
+// ======================================================================
+// SUB-TOOL ROUTER FOR HUB SCREENS
+// ======================================================================
 @Composable
 fun HubToolRouter(
     toolId: String,
@@ -508,4 +674,3 @@ fun HubToolRouter(
         else -> BtebQuestionBankScreen(onBack = onBack)
     }
 }
-

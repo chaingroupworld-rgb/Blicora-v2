@@ -210,13 +210,13 @@ fun BlicoraBottomNav(
     ) {
         Surface(
             color = palette.surface,
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(26.dp),
             border = BorderStroke(1.dp, palette.border),
             shadowElevation = 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp)
-                .height(56.dp)
+                .height(58.dp)
                 .testTag("blicora_bottom_nav")
         ) {
             Row(
@@ -245,17 +245,13 @@ fun BlicoraBottomNav(
                     onClick = { onTabSelected("blip") }
                 )
 
-                // Center Plus Action Button (Medium Size)
+                // Center Plus Action Button (Mockup Blue)
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(AccentRipple, AccentHub)
-                            )
-                        )
+                        .background(Color(0xFF2563EB))
                         .clickable(onClick = onPlusClick)
                         .testTag("nav_center_plus_btn")
                 ) {
@@ -263,7 +259,7 @@ fun BlicoraBottomNav(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Quick Actions",
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
 
@@ -305,10 +301,10 @@ fun BlicoraNavItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) activeColor.copy(alpha = 0.12f) else Color.Transparent)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) activeColor.copy(alpha = 0.15f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 5.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
             .testTag("nav_item_$label")
     ) {
         Box {

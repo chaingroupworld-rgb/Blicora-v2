@@ -93,9 +93,6 @@ fun FacebookMenuScreen(
 
     val context = LocalContext.current
     val activeUser by viewModel.activeUser.collectAsStateWithLifecycle()
-    val allNotes by viewModel.allNotes.collectAsStateWithLifecycle()
-    val allDailyTasks by viewModel.allDailyTasks.collectAsStateWithLifecycle()
-    val campusGroups by viewModel.campusGroups.collectAsStateWithLifecycle()
     val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
     val palette = LocalBlicoraPalette.current
 
@@ -218,21 +215,11 @@ fun FacebookMenuScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // ROW 1: টুলস (Tools) | ডার্ক থিম / লাইট থিম (Dynamic!)
+            // ROW 1: ডার্ক থিম / লাইট থিম | ভেরিফাইড ব্যাজ
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                MenuShortcutCard(
-                    title = "টুলস",
-                    subtitle = "সিজিপিএ, সিলেবাস ও টুলস",
-                    icon = Icons.Default.Build,
-                    accentColor = AccentRipple,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("menu_open_tools"),
-                    onClick = { viewModel.openToolsScreen() }
-                )
                 MenuShortcutCard(
                     title = if (isDarkTheme) "লাইট থিম" else "ডার্ক থিম",
                     subtitle = if (isDarkTheme) "লাইট মোডে ফিরুন" else "রাতের আরামদায়ক মোড",
@@ -242,25 +229,6 @@ fun FacebookMenuScreen(
                         .weight(1f)
                         .testTag("menu_toggle_theme"),
                     onClick = { viewModel.toggleDarkTheme() }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // ROW 2: গ্রুপ | ভেরিফাইড ব্যাজ
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MenuShortcutCard(
-                    title = "গ্রুপ",
-                    subtitle = "জয়েন করা: ${campusGroups.count { it.isJoined }}টি গ্রুপ",
-                    icon = Icons.Default.Groups,
-                    accentColor = AccentAura,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("menu_groups"),
-                    onClick = { viewModel.openAcademicScreen("groups") }
                 )
                 MenuShortcutCard(
                     title = "ভেরিফাইড ব্যাজ",
@@ -279,65 +247,7 @@ fun FacebookMenuScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // ROW 3: নোট তৈরি করুন | দৈনিক রুটিন
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MenuShortcutCard(
-                    title = "Notebook",
-                    subtitle = "সংরক্ষিত নোট: ${allNotes.size}টি",
-                    icon = Icons.Default.EditNote,
-                    accentColor = AccentAmber,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("menu_open_notes"),
-                    onClick = { viewModel.openAcademicScreen("notes") }
-                )
-                MenuShortcutCard(
-                    title = "দৈনিক রুটিন",
-                    subtitle = if (allDailyTasks.isEmpty()) "আজকের কার্যক্রম ও পড়াশোনা" else "যুক্ত করা হয়েছে: ${allDailyTasks.size}টি",
-                    icon = Icons.Default.EventNote,
-                    accentColor = AccentBlip,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("menu_daily_routine"),
-                    onClick = { viewModel.openAcademicScreen("daily_routine") }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // ROW 4: ক্লাস রুটিন | টিচার্স রুটিন
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MenuShortcutCard(
-                    title = "ক্লাস রুটিন",
-                    subtitle = "ডিপার্টমেন্ট রুটিন ও ইমেজ",
-                    icon = Icons.Default.CalendarMonth,
-                    accentColor = AccentBlip,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("menu_class_routine"),
-                    onClick = { viewModel.openAcademicScreen("routine") }
-                )
-                MenuShortcutCard(
-                    title = "টিচার্স রুটিন",
-                    subtitle = "শিক্ষকদের ছবি ও রুটিন খুঁজুন",
-                    icon = Icons.Default.School,
-                    accentColor = AccentAura,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("menu_teachers_routine"),
-                    onClick = { viewModel.openAcademicScreen("teacher_routine") }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // ROW 5: গেমস | মডারেটর (Exact same card style as Tools, Theme, Verified Badge)
+            // ROW 2: গেমস | মডারেটর
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)

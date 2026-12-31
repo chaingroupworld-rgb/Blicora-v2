@@ -1,8 +1,6 @@
 package com.example.data.repository
 
 import com.example.data.model.AppNotificationItem
-import com.example.data.model.AuraAiModelSpec
-import com.example.data.model.AuraMessage
 import com.example.data.model.BlipContact
 import com.example.data.model.CampusGroup
 import com.example.data.model.ChatMessage
@@ -17,26 +15,6 @@ object BlicoraData {
 
     val rippleCategories = listOf("সব", "ক্যাম্পাস", "প্রজেক্ট ও টেক", "টিপস", "গেমিং")
 
-    val freeGeminiModels = listOf(
-        AuraAiModelSpec(
-            modelId = "gemini-3.8-flash",
-            displayName = "Gemini 3.8 Flash",
-            badgeTag = "3.8 Flash • Free",
-            accentHex = 0xFF2563EB
-        ),
-        AuraAiModelSpec(
-            modelId = "gemini-3.5-flash-lite",
-            displayName = "Gemini 3.5 Flash-Lite",
-            badgeTag = "3.5 Lite • Free",
-            accentHex = 0xFF10B981
-        ),
-        AuraAiModelSpec(
-            modelId = "gemini-4-hydrogen",
-            displayName = "Gemini 4 Hydrogen",
-            badgeTag = "4 Hydrogen • Free",
-            accentHex = 0xFF7C3AED
-        )
-    )
 
     val authors = listOf(
         Pair("তানভীর আহমেদ • ঢাকা পলিটেকনিক", "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&h=120&q=80"),
@@ -444,17 +422,6 @@ object BlicoraData {
         )
     )
 
-    fun createInitialAuraMessages(): List<AuraMessage> {
-        return listOf(
-            AuraMessage(
-                sender = "aura",
-                modelId = "aura_a17",
-                modelDisplayName = "Aura A17",
-                text = "হ্যালো! আমি Aura A17 AI। আপনার পলিটেকনিক পড়াশোনা, ডিপ্লোমা প্রবিধান, অ্যাসাইনমেন্ট, ল্যাব রিপোর্ট, প্রোগ্রামিং বা যেকোনো বিষয়ে প্রশ্ন করুন। প্রয়োজনে ক্যামেরা দিয়ে ছবি তুলে বা ফাইল যুক্ত করেও প্রশ্ন পাঠাতে পারেন!",
-                time = "এইমাত্র"
-            )
-        )
-    }
 
     val teacherRoutines: List<TeacherRoutineProfile> = listOf(
         TeacherRoutineProfile(
